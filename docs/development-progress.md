@@ -178,7 +178,9 @@
 | CI | 개발 및 테스트 완료 (GitHub Actions 통과) |
 
 ## 다음 세션 할 일 (우선순위)
-1. **스테이징 인프라 생성(57)·첫 배포 성공 (2026-12-08)** · 최초 관리자 생성 완료 → 관리자 OTP 등록 확인 → 스테이징 점검(E2E 를 스테이징 주소로)
+1. **Phase 8 스테이징 가동 완료 (2026-12-08)**: 인프라 57 · 자동 배포 · 최초 관리자(OTP) · 스테이징 점검 전체 13항목 통과
+   - 스테이징 전체 점검 다시 돌리기: `ops/staging-check-request.txt` 에 한 줄 추가해 develop 반영 (점검 회원 2명 생성)
+2. 다음: 사용자 직접 둘러보기 피드백 · 외부 키(토스 테스트, Claude, SES, 소셜) · 스테이징 도메인 연결 여부 · Phase 9
    - 수동 실행 버튼은 main 워크플로에만 보임: Infra plan 은 develop push 자동, apply 는 `apply-request.txt` 변경 push + 승인자 승인
 2. 승인 후: Infra plan → apply → staging 환경 변수 → Deploy staging(seed) → 최초 관리자 → 스모크 테스트(E2E 를 스테이징 주소로)
 3. 외부 키: 토스 테스트 키, Claude 키, SES, 소셜 로그인 리디렉트

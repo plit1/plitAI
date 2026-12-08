@@ -8,6 +8,13 @@
 | 브라우저 E2E | `apps/web/e2e/run.sh [core-flow phase3-flow phase4-flow phase5-flow phase6-flow phase7-flow]` | 흐름마다 새 DB `plit_e2e_*` 생성, API 는 NODE_ENV=staging(관리자 MFA 강제) |
 | CI | `.github/workflows/ci.yml` (postgres 서비스 컨테이너) | GitHub Actions 통과 (첫 실행에서 Prisma generate 누락 발견·수정) |
 
+## 스테이징 점검 (2026-12-08, 실제 AWS 스테이징)
+- 실행: GitHub Actions `Staging check` (`apps/web/e2e/staging-check.mjs`) — quick 은 매 배포 후 자동, full 은 `ops/staging-check-request.txt` 변경 시
+- quick 6항목: API 상태 · HTTP→HTTPS·HSTS · 기본 데이터 · 비로그인 차단 · 자격증 찾기 화면·광고·정적 파일 · 모바일 — **통과**
+- full 13항목: + 가입·쿠키 보안 · 새로고침 로그인 유지 · 실제 1분 학습 · 모의 결제 패스 · CloudFront 경유 실시간 채팅 · 관리자 차단 · 로그아웃 — **통과**
+- 발견·수정 결함: (1) 첫 로그인 확인(스테이징 ~1.5초) 전에 버튼을 누르면 로그인 화면으로 튕김 → `whenReady()` (지연 재현으로 수정 전 실패·수정 후 통과 확인) (2) 점검 실패가 `tee` 로 가려져 성공 표시 → pipefail
+- 미확인: S3 증빙 업로드(시험일 경과 필요), 실결제·소셜 로그인·AI 코칭(키 없음)
+
 ## 세션 7 실행 결과 (Phase 8 준비)
 - API: 관리자 부트스트랩 e2e 3 (인자·임시 비밀번호 규칙, 생성→강제 변경→세션 종료→재로그인, 중복 거부) 통과
 - Docker: API·웹 이미지 빌드 성공 (이 세션은 Debian 미러 차단 → 로컬 전용 대체 베이스로 apt 단계만 대체. 실제 빌드는 GitHub Actions)
