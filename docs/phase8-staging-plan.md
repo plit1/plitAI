@@ -290,7 +290,8 @@ develop 에 push
   - 수동 실행 버튼은 기본 브랜치(main) 워크플로에만 허용 → develop 의 `infra/terraform/envs/staging/apply-request.txt` 변경으로 시작, 승인자 승인 필요
 - ✅ staging 환경 변수 입력 · 첫 배포 성공 (2026-12-08): 마이그레이션 → 시드(자격증 50·공고 24·지원사업 13, 개발 계정 없음) → 교체 → 서버·CloudFront 상태 확인 OK
   - 첫 시도 실패 원인: GitHub 변수 `ECR_WEB` 값 끝 글자 누락 → 수정 후 재실행
-- ⏳ 최초 관리자 생성 (사용자, Session Manager)
+- ✅ 최초 관리자 생성 (2026-12-08, 사용자가 Session Manager 에서 create-admin.sh 실행)
+- ⏳ 첫 로그인·비밀번호 변경·OTP 등록 확인 → 스테이징 점검
 
 ## 승인 요청 (최초)
 
