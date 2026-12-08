@@ -16,7 +16,7 @@ const CATS = ['질문', '응원', '학습 기록', '합격 후기'];
 
 export default function StudyRoom() {
   const { id } = useParams<{ id: string }>();
-  const { me } = useAuth();
+  const { me, ready } = useAuth();
   const [tab, setTab] = useState<'chat' | 'posts'>('chat');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -66,6 +66,7 @@ export default function StudyRoom() {
     } catch (e2) { setErr(e2 instanceof ApiError ? e2.message : '작성하지 못했어요.'); }
   };
 
+  if (!ready) return <Spinner />;
   if (!me) return <p className="card p-6 text-sm"><Link href={`/login?next=/study-room/${id}`} className="font-semibold text-cobalt">로그인</Link> 후 이용할 수 있어요.</p>;
   if (fatal) return <ErrorBox message={fatal} />;
   if (!summary) return <Spinner label="스터디룸 입장 중" />;

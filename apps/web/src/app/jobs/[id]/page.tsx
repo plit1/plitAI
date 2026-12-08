@@ -9,11 +9,11 @@ import { Badge, ErrorBox, LIFE, MATCH, Spinner } from '@/components/ui';
 import { Job, JobsNav } from '@/components/jobs';
 
 export default function JobDetail() {
-  const { id } = useParams<{ id: string }>(); const { me } = useAuth(); const router = useRouter();
+  const { id } = useParams<{ id: string }>(); const { me, whenReady } = useAuth(); const router = useRouter();
   const { data: j, error, loading, reload, setData } = useApi<Job & { description: string; notice: string }>(`/jobs/${id}`);
   const [err, setErr] = useState<string | null>(null);
   const toggle = async () => {
-    if (!me) return router.push(`/login?next=/jobs/${id}`);
+    if (!(me ?? (await whenReady()))) return router.push(`/login?next=/jobs/${id}`);
     try { const r = await api<{ saved: boolean }>(`/jobs/${id}/save`, { method: j!.saved ? 'DELETE' : 'PUT' }); setData({ ...j!, saved: r.saved }); } catch (e) { setErr(e instanceof ApiError ? e.message : '잠시 후 다시 시도해주세요.'); }
   };
   if (loading) return <Spinner />;

@@ -17,19 +17,19 @@ interface Detail {
 export default function ChallengeDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { me } = useAuth();
+  const { me, whenReady } = useAuth();
   const { data: o, error, loading, reload } = useApi<Detail>(`/challenges/${id}`);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);
 
   const joinFree = async () => {
-    if (!me) return router.push(`/login?next=/challenges/${id}`);
+    if (!(me ?? (await whenReady()))) return router.push(`/login?next=/challenges/${id}`);
     setBusy(true); setMsg(null);
     try {
       const r = await api<{ enrollment: { id: string } }>(`/challenges/${id}/join`, { method: 'POST', json: { plan: 'FREE' } });
       router.push(`/dashboard/${r.enrollment.id}`);
     } catch (e) { setMsg(e instanceof ApiError ? e.message : '참여하지 못했어요.'); } finally { setBusy(false); }
   };
-  const buy = () => (me ? router.push(`/checkout/${id}`) : router.push(`/login?next=/checkout/${id}`));
+  const buy = async () => ((me ?? (await whenReady())) ? router.push(`/checkout/${id}`) : router.push(`/login?next=/checkout/${id}`));
 
   if (loading) return <Spinner />;
   if (error || !o) return <ErrorBox message={error?.message ?? '챌린지를 찾을 수 없어요.'} onRetry={reload} />;

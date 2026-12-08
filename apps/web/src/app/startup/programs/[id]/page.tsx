@@ -8,11 +8,11 @@ import { Badge, ErrorBox, LIFE, MATCH, Spinner } from '@/components/ui';
 import { Program, StartupNav } from '@/components/startup';
 
 export default function ProgramDetail() {
-  const { id } = useParams<{ id: string }>(); const { me } = useAuth(); const router = useRouter();
+  const { id } = useParams<{ id: string }>(); const { me, whenReady } = useAuth(); const router = useRouter();
   const { data: p, error, loading, reload, setData } = useApi<Program & { eligibility: string; summary: string; notice: string }>(`/startup/programs/${id}`);
   const [err, setErr] = useState<string | null>(null);
   const toggle = async () => {
-    if (!me) return router.push(`/login?next=/startup/programs/${id}`);
+    if (!(me ?? (await whenReady()))) return router.push(`/login?next=/startup/programs/${id}`);
     try { const r = await api<{ saved: boolean }>(`/startup/programs/${id}/save`, { method: p!.saved ? 'DELETE' : 'PUT' }); setData({ ...p!, saved: r.saved }); } catch (e) { setErr(e instanceof ApiError ? e.message : '잠시 후 다시 시도해주세요.'); }
   };
   if (loading) return <Spinner />;

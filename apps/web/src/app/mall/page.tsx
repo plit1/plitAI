@@ -11,13 +11,13 @@ interface Product { id: string; category: string; brand: string; name: string; p
 interface Order { id: string; status: string; couponCode?: string; isTestCoupon: boolean; product?: { brand: string; name: string } }
 
 export default function Mall() {
-  const { me, reload: reloadMe } = useAuth(); const router = useRouter();
+  const { me, reload: reloadMe, whenReady } = useAuth(); const router = useRouter();
   const [cat, setCat] = useState('');
   const { data, error, loading, reload } = useApi<{ categories: { id: string; label: string }[]; items: Product[]; notice: string }>(`/mall/products${cat ? `?category=${cat}` : ''}`);
   const [pick, setPick] = useState<{ p: Product; key: string } | null>(null);
   const [result, setResult] = useState<Order | null>(null); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const balance = me?.points ?? 0;
-  const open = (p: Product) => { if (!me) return router.push('/login?next=/mall'); setPick({ p, key: `mall_${crypto.randomUUID().replace(/-/g, '')}` }); setResult(null); setErr(null); };
+  const open = async (p: Product) => { if (!(me ?? (await whenReady()))) return router.push('/login?next=/mall'); setPick({ p, key: `mall_${crypto.randomUUID().replace(/-/g, '')}` }); setResult(null); setErr(null); };
   const exchange = async () => {
     if (!pick) return; setBusy(true); setErr(null);
     try { setResult(await api<Order>('/mall/exchange', { method: 'POST', json: { productId: pick.p.id, idempotencyKey: pick.key } })); await reloadMe(); reload(); }
