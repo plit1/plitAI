@@ -2,7 +2,9 @@
 # 준비 전(저장소 변수 STAGING_DEPLOY_ENABLED != 'true')에는 테스트만 하고 배포는 건너뛴다.
 name: Deploy staging
 on:
-  push: { branches: [develop] }
+  push:
+    branches: [develop]
+    paths-ignore: ["docs/**", "**/*.md", "infra/**"] # 문서·인프라 코드만 바뀐 경우 재배포하지 않음
   workflow_dispatch:
     inputs:
       seed:
