@@ -1,0 +1,51 @@
+# 스테이징 점검 — 실제 스테이징 주소(CloudFront)를 브라우저로 확인
+#  - quick: 읽기 전용. 배포 워크플로가 매 배포 뒤 호출
+#  - full : 점검용 테스트 회원 2명으로 가입·참여·학습·모의 결제·실시간 채팅·권한 확인
+#           develop 에 ops/staging-check-request.txt 변경을 push 하면 실행 (수동 버튼은 기본 브랜치 워크플로에만 표시됨)
+name: Staging check
+on:
+  workflow_call:
+    inputs:
+      mode: { type: string, default: quick }
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [quick, full]
+        default: full
+  push:
+    branches: [develop]
+    paths: ["ops/staging-check-request.txt"]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: vars.STAGING_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 브라우저 준비 (Playwright 1.63.0)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: 점검 실행
+        working-directory: apps/web
+        env:
+          WEB: ${{ vars.APP_URL }}
+          MODE: ${{ inputs.mode || 'full' }}
+          PW_DIR: ${{ runner.temp }}/pw
+        run: |
+          node e2e/staging-check.mjs | tee "$RUNNER_TEMP/check.txt"
+          { echo "### 스테이징 점검 ($MODE)"; echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-check-screenshots
+          path: apps/web/e2e/screenshots/staging
+          retention-days: 14

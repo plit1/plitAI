@@ -4,7 +4,7 @@ name: Deploy staging
 on:
   push:
     branches: [develop]
-    paths-ignore: ["docs/**", "**/*.md", "infra/**"] # 문서·인프라 코드만 바뀐 경우 재배포하지 않음
+    paths-ignore: ["docs/**", "**/*.md", "infra/**", "ops/**", "apps/web/e2e/**"] # 문서·인프라·점검 파일만 바뀐 경우 재배포하지 않음
   workflow_dispatch:
     inputs:
       seed:
@@ -64,3 +64,8 @@ jobs:
             sleep 6
           done
           exit 1
+
+  check:
+    needs: deploy
+    uses: ./.github/workflows/staging-check.yml
+    with: { mode: quick }
