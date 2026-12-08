@@ -286,7 +286,9 @@ develop 에 push
 - ✅ 부트스트랩 실행(2026-11-11, CloudShell) · GitHub 변수·환경 설정
 - ✅ 실제 계정 plan (Actions Infra plan): **57 to add, 0 to change, 0 to destroy** — 서버 t4g.small, DB db.t4g.micro 단일 AZ, 삭제 보호, 예산 $80
   - 해결한 문제: 이 저장소의 GitHub OIDC `sub` 는 고정 ID 형식(`repo:plit1@354365550/plitAI@1451163456:…`) → 역할 신뢰 조건에 두 형식 모두 허용
-- ⏳ 스테이징 apply 승인 대기
+- ✅ 스테이징 apply (2026-12-08, Infra apply — 승인자 승인 후): **Apply complete! 57 added, 0 changed, 0 destroyed** (약 10분)
+  - 수동 실행 버튼은 기본 브랜치(main) 워크플로에만 허용 → develop 의 `infra/terraform/envs/staging/apply-request.txt` 변경으로 시작, 승인자 승인 필요
+- ⏳ staging 환경 변수 입력 → 첫 배포(기본 데이터 자동) → 최초 관리자 생성
 
 ## 승인 요청 (최초)
 
