@@ -40,9 +40,13 @@ jobs:
           WEB: ${{ vars.APP_URL }}
           MODE: ${{ inputs.mode || 'full' }}
           PW_DIR: ${{ runner.temp }}/pw
+        shell: bash # pipefail — 점검 실패가 tee 에 가려지지 않게
         run: |
+          set -o pipefail
           node e2e/staging-check.mjs | tee "$RUNNER_TEMP/check.txt"
-          { echo "### 스테이징 점검 ($MODE)"; echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: 결과 요약
+        if: always()
+        run: '{ echo "### 스테이징 점검"; echo "\`\`\`"; cat "$RUNNER_TEMP/check.txt" 2>/dev/null; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

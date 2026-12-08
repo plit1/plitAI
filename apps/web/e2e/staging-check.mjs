@@ -26,10 +26,20 @@ const api = async (path, init = {}) => {
 
 const browser = await chromium.launch();
 const pageErrors = [];
+const pages = [];
+const apiFailures = [];
 const newPage = async (opts = {}) => {
   const ctx = await browser.newContext({ ...opts, extraHTTPHeaders: EXTRA });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => pageErrors.push(e.message));
+  // 실패 원인 파악용: 4xx/5xx API 응답 기록 (본문 일부)
+  p.on('response', async (r) => {
+    if (r.url().includes('/api/') && r.status() >= 400 && !r.url().endsWith('/auth/refresh')) {
+      let b = ''; try { b = (await r.text()).slice(0, 200); } catch { /* ignore */ }
+      apiFailures.push(`${r.request().method()} ${new URL(r.url()).pathname} → ${r.status()} ${b}`);
+    }
+  });
+  pages.push(p);
   return p;
 };
 
@@ -137,7 +147,16 @@ try {
   if (pageErrors.length) fail(`화면 스크립트 오류 ${pageErrors.length}건: ${pageErrors.slice(0, 3).join(' | ')}`);
   console.log(`\nSTAGING CHECK PASSED (${MODE}, ${results.length}개 항목)`);
 } catch (e) {
-  console.error(`\nSTAGING CHECK FAILED: ${e.message}`);
+  console.error(`\nSTAGING CHECK FAILED: ${e.message.split('\n')[0]}`);
+  for (const [i, p] of pages.entries()) {
+    try {
+      console.error(`  화면${i + 1}: ${p.url()}`);
+      const alerts = await p.locator('[role=alert]').allInnerTexts();
+      if (alerts.length) console.error(`    안내 문구: ${alerts.join(' / ')}`);
+      await p.screenshot({ path: `${OUT}/failure-${i + 1}.png`, fullPage: true });
+    } catch { /* ignore */ }
+  }
+  if (apiFailures.length) console.error(`  API 오류 응답:\n    ${apiFailures.slice(-8).join('\n    ')}`);
   process.exitCode = 1;
 } finally {
   await browser.close();
