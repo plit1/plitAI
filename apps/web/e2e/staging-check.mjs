@@ -32,9 +32,10 @@ const newPage = async (opts = {}) => {
   const ctx = await browser.newContext({ ...opts, extraHTTPHeaders: EXTRA });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => pageErrors.push(e.message));
+  p.on('requestfailed', (r) => { if (r.url().includes('/api/')) apiFailures.push(`${r.method()} ${new URL(r.url()).pathname} → 네트워크 실패 ${r.failure()?.errorText}`); });
   // 실패 원인 파악용: 4xx/5xx API 응답 기록 (본문 일부)
   p.on('response', async (r) => {
-    if (r.url().includes('/api/') && r.status() >= 400 && !r.url().endsWith('/auth/refresh')) {
+    if (r.url().includes('/api/') && r.status() >= 400) {
       let b = ''; try { b = (await r.text()).slice(0, 200); } catch { /* ignore */ }
       apiFailures.push(`${r.request().method()} ${new URL(r.url()).pathname} → ${r.status()} ${b}`);
     }
@@ -105,6 +106,17 @@ try {
     const rt = (await A.context().cookies()).find((c) => c.name === 'plit_rt');
     if (!rt?.httpOnly || rt.sameSite !== 'Strict' || (HTTPS && !rt.secure)) fail(`로그인 쿠키 보안 속성 이상: ${JSON.stringify({ httpOnly: rt?.httpOnly, secure: rt?.secure, sameSite: rt?.sameSite })}`);
     ok('F1', '가입 2명 → 가입 축하 3,500P, 로그인 쿠키 HttpOnly·Secure·SameSite=Strict');
+
+    // 새로고침(페이지 새로 열기) 후에도 로그인 유지 — refresh 쿠키로 access 토큰 재발급
+    const before = apiFailures.length;
+    await A.reload(); await A.waitForLoadState('networkidle');
+    const loggedIn = await A.getByRole('button', { name: '로그아웃' }).isVisible();
+    if (!loggedIn) {
+      const direct = await A.evaluate(async () => { const r = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' }); return `${r.status} ${(await r.text()).slice(0, 200)}`; });
+      const ck = (await A.context().cookies()).filter((c) => c.name === 'plit_rt').map((c) => ({ path: c.path, secure: c.secure, sameSite: c.sameSite, expires: c.expires }));
+      fail(`새로고침 후 로그아웃됨 — 직접 재발급 시도: ${direct} / 쿠키: ${JSON.stringify(ck)} / 새로고침 중 API 오류: ${apiFailures.slice(before).join(' | ') || '없음'}`);
+    }
+    ok('F1b', '새로고침해도 로그인 유지 (재발급 쿠키 정상)');
 
     await A.goto(`${WEB}/challenges/${ROOM}`);
     await A.getByRole('button', { name: '무료로 참여' }).click();
