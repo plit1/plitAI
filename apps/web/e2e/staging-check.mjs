@@ -28,10 +28,26 @@ const browser = await chromium.launch();
 const pageErrors = [];
 const pages = [];
 const apiFailures = [];
+const refreshLog = []; // 로그인 연장 요청 순서 진단: [화면, 보낸 시각, 보낸 쿠키 앞 8자, 상태, 받은 쿠키 앞 8자]
+const t0 = Date.now();
+const short = (v) => (v ? v.slice(0, 8) : '-');
 const newPage = async (opts = {}) => {
   const ctx = await browser.newContext({ ...opts, extraHTTPHeaders: EXTRA });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => pageErrors.push(e.message));
+  p.on('request', (r) => {
+    if (r.url().endsWith('/auth/refresh')) {
+      const ck = /plit_rt=([^;]+)/.exec(r.headers()['cookie'] || '')?.[1];
+      r._diag = { page: pages.length + 1, at: Date.now() - t0, sent: short(ck) };
+    }
+  });
+  p.on('requestfinished', async (r) => {
+    if (r.url().endsWith('/auth/refresh') && r._diag) {
+      const res = await r.response();
+      const sc = res ? /plit_rt=([^;]+)/.exec((await res.allHeaders())['set-cookie'] || '')?.[1] : null;
+      refreshLog.push(`화면${r._diag.page} +${r._diag.at}ms 보냄=${r._diag.sent} → ${res?.status()} 받음=${short(sc)}`);
+    }
+  });
   p.on('requestfailed', (r) => { if (r.url().includes('/api/')) apiFailures.push(`${r.method()} ${new URL(r.url()).pathname} → 네트워크 실패 ${r.failure()?.errorText}`); });
   // 실패 원인 파악용: 4xx/5xx API 응답 기록 (본문 일부)
   p.on('response', async (r) => {
@@ -169,6 +185,7 @@ try {
     } catch { /* ignore */ }
   }
   if (apiFailures.length) console.error(`  API 오류 응답:\n    ${apiFailures.slice(-8).join('\n    ')}`);
+  if (refreshLog.length) console.error(`  로그인 연장 요청 순서:\n    ${refreshLog.join('\n    ')}`);
   process.exitCode = 1;
 } finally {
   await browser.close();
