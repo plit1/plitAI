@@ -56,7 +56,12 @@ docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/
 
 log "DB 마이그레이션"
 docker run --rm --network "$NET" --env-file api.env "$API_IMAGE" node node_modules/prisma/build/index.js migrate deploy
-if [[ "$SEED" == "--seed" ]]; then log "기본 데이터(시드)"; docker run --rm --network "$NET" --env-file api.env "$API_IMAGE" node dist/seed/seed.js; fi
+# 기본 데이터: --seed 요청 시, 또는 이 서버의 첫 배포 시 1회 자동 (시드는 반복 실행해도 안전한 upsert)
+if [[ "$SEED" == "--seed" || ! -f seeded ]]; then
+  log "기본 데이터(시드)"
+  docker run --rm --network "$NET" --env-file api.env "$API_IMAGE" node dist/seed/seed.js
+  date -u +%FT%TZ > seeded
+fi
 
 run_stack() { # $1 = 태그
   local api="$API_REPO:$1" web="$WEB_REPO:$1"

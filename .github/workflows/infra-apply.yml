@@ -1,5 +1,8 @@
 # Terraform 적용(apply) — 과금 리소스를 만들거나 바꾼다.
-# 사람이 직접 실행 + GitHub 환경 'infra-apply' 승인자 승인 후에만 진행. 같은 실행 안에서 plan 결과를 보여주고 그대로 적용한다.
+# 시작 방법 2가지 — 어느 쪽이든 GitHub 환경 'infra-apply' 승인자가 승인해야 진행된다:
+#  (1) 수동 실행 + APPLY 입력 (기본 브랜치에 이 파일이 있을 때만 버튼이 보임)
+#  (2) develop 에 적용 요청 파일(infra/terraform/envs/staging/apply-request.txt) 변경을 push — 사용자 승인 기록을 남긴 커밋
+# 같은 실행 안에서 plan 결과를 보여주고 그대로 적용한다.
 name: Infra apply
 on:
   workflow_dispatch:
@@ -12,17 +15,20 @@ on:
       confirm:
         description: "적용하려면 APPLY 입력"
         required: true
+  push:
+    branches: [develop]
+    paths: ["infra/terraform/envs/staging/apply-request.txt"]
 permissions:
   contents: read
-concurrency: { group: "infra-${{ inputs.env }}", cancel-in-progress: false }
+concurrency: { group: "infra-${{ inputs.env || 'staging' }}", cancel-in-progress: false }
 jobs:
   apply:
-    if: inputs.confirm == 'APPLY'
+    if: inputs.confirm == 'APPLY' || github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: infra-apply # ← GitHub 설정에서 승인자 지정 필수
     permissions: { contents: read, id-token: write }
     defaults:
-      run: { working-directory: "infra/terraform/envs/${{ inputs.env }}" }
+      run: { working-directory: "infra/terraform/envs/${{ inputs.env || 'staging' }}" }
     env:
       TF_VAR_alarm_email: ${{ vars.ALARM_EMAIL }}
       TF_VAR_github_oidc_provider_arn: ${{ vars.AWS_OIDC_PROVIDER_ARN }}
