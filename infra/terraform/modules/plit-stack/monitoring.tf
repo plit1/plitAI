@@ -85,3 +85,30 @@ resource "aws_budgets_budget" "monthly" {
     subscriber_email_addresses = [var.alarm_email]
   }
 }
+
+# API 서버 오류 경보: pino-http 요청 로그의 5xx 응답 수 (지표 필터 무료, 경보 1개 월 약 $0.10)
+resource "aws_cloudwatch_log_metric_filter" "api_5xx" {
+  name           = "${local.name}-api-5xx"
+  log_group_name = aws_cloudwatch_log_group.app.name
+  pattern        = "{ $.res.statusCode >= 500 }"
+  metric_transformation {
+    name          = "Api5xx"
+    namespace     = "PLIT/${var.env}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+resource "aws_cloudwatch_metric_alarm" "api_5xx" {
+  alarm_name          = "${local.name}-api-5xx"
+  alarm_description   = "API 5xx 응답이 5분 동안 5건 이상 — docs/runbook.md '장애 대응' 참고"
+  namespace           = "PLIT/${var.env}"
+  metric_name         = "Api5xx"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 5
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
