@@ -6,7 +6,7 @@
 | 환경 | 구성 | 상태 |
 |---|---|---|
 | local | Postgres 16 (`service postgresql start` 또는 docker compose) | 사용 중 |
-| staging | CloudFront → EC2 1대(Caddy·웹·API 컨테이너) → RDS PostgreSQL(비공개) · S3 · ECR · Secrets Manager · CloudWatch | Terraform 작성·오프라인 plan 57건, **미적용 (승인 대기)** |
+| staging | CloudFront → EC2 1대(Caddy·웹·API 컨테이너) → RDS PostgreSQL(비공개) · S3 · ECR · Secrets Manager · CloudWatch | **가동 중** (2026-12-08 적용, 57개 리소스) — 장애·롤백 절차는 [`runbook.md`](runbook.md) |
 | production | 같은 모듈 + t4g.medium · RDS Multi-AZ · WAF · 도메인 (별도 계정 권장) | 설계만, 적용 금지 |
 
 ## 최초 준비 (1회, 사용자)
@@ -34,7 +34,8 @@
 ## 도메인
 기존 `plit.ai.kr`·데모 DNS 는 변경하지 않는다. `custom_domain` 설정 시 Terraform 은 인증서 검증 레코드만 출력하고, 레코드 추가는 사용자가 도메인 관리처에서 직접 (승인 후).
 
-## 운영 배포 전 체크리스트 (Phase 9 에서 확정)
+## 운영 배포 전 체크리스트
+최신·전체 목록은 [`launch-checklist.md`](launch-checklist.md). 아래는 요약.
 - [ ] 별도 AWS 계정 · production 환경 승인자
 - [ ] 토스 실가맹 계약·live 키 · 보상 정책 법률 검토 → `REWARDS_LIVE`
 - [ ] 소셜 로그인 앱 검수 · SES 도메인 인증 · 개인정보처리방침·약관

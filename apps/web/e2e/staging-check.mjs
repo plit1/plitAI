@@ -28,6 +28,7 @@ const browser = await chromium.launch();
 const pageErrors = [];
 const pages = [];
 const apiFailures = [];
+const cspViolations = new Set(); // CSP(보고 전용) 위반 — 강제 전환 전 검토용, 실패로 보지 않음
 const refreshLog = []; // 로그인 연장 요청 순서 진단: [화면, 보낸 시각, 보낸 쿠키 앞 8자, 상태, 받은 쿠키 앞 8자]
 const t0 = Date.now();
 const short = (v) => (v ? v.slice(0, 8) : '-');
@@ -35,6 +36,7 @@ const newPage = async (opts = {}) => {
   const ctx = await browser.newContext({ ...opts, extraHTTPHeaders: EXTRA });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => pageErrors.push(e.message));
+  p.on('console', (m) => { const t = m.text(); if (/Content Security Policy/i.test(t)) cspViolations.add(t.replace(/\s+/g, ' ').slice(0, 200)); });
   p.on('request', (r) => {
     if (r.url().endsWith('/auth/refresh')) {
       const ck = /plit_rt=([^;]+)/.exec(r.headers()['cookie'] || '')?.[1];
@@ -173,6 +175,7 @@ try {
   }
 
   if (pageErrors.length) fail(`화면 스크립트 오류 ${pageErrors.length}건: ${pageErrors.slice(0, 3).join(' | ')}`);
+  console.log(`CSP 보고 전용 위반: ${cspViolations.size ? '\n  ' + [...cspViolations].join('\n  ') : '없음'}`);
   console.log(`\nSTAGING CHECK PASSED (${MODE}, ${results.length}개 항목)`);
 } catch (e) {
   console.error(`\nSTAGING CHECK FAILED: ${e.message.split('\n')[0]}`);

@@ -3,9 +3,29 @@
 > 다음 세션은 이 파일 → `development-roadmap.md` → `decisions.md` 순서로 확인.
 
 ## 현재 위치
-- 브랜치: `feature/phase8-staging-infra` (develop 에서 분기). Phase 7 까지 develop 에 반영됨
-- GitHub `plit1/plitAI` 에 `develop`, `feature/phase0-2-foundation` push 완료, CI 통과 (API 51/51, web build). 태그 `demo-v2.9-stable` 은 프록시 오류로 push 실패 → 로컬에만 존재 (main@0bf2531 과 동일 커밋)
-- 완료 Phase: 0~7. **Phase 8 준비 완료 — AWS 적용은 사용자 승인 대기** (`docs/phase8-staging-plan.md`)
+- 브랜치: `develop` (Phase 9 `feature/phase9-launch-readiness` 반영). 스테이징 가동 중 — develop push 시 자동 배포 + quick 점검
+- 완료 Phase: 0~9 (개발 범위). **출시는 승인·외부 계약·법률 항목 대기** → `docs/launch-checklist.md`
+- 장애·운영 절차: `docs/runbook.md`
+
+## 세션 8 (2026-12-10) — Phase 9 출시 전 통합 검증
+### 완료
+- 보안: API 189개 경로 권한 전수 자동 점검 테스트, 의존성 취약점 9→1건(overrides), Git 전체 이력 비밀값 점검 0건, CSP 보고 전용 + 위반 수집 API(`POST /api/v1/security/csp-report`), Permissions-Policy
+- 성능: 1년 차 규모 부하 측정 스크립트(`apps/api/perf/`), 경쟁 대시보드 병목 수정(회차 단위 30초 캐시 — 10→139 RPS), 주간 WIN 판정 회차당 1회 집계
+- 운영: 런북(장애·롤백·DB 복구·OTP 분실·비밀값 교체·비용 경보·정기 점검), API 5xx 경보(Terraform, 적용은 승인 후), 관리자 비상 생성 옵션 `--allow-additional`
+- 스테이징 점검에 CSP 위반 수집(실패로 보지 않고 목록만 출력)
+- 출시 체크리스트: 승인 대기 A1~A8, 외부 계약·키, 법률, 출시 주간 운영 준비, 알려진 제약
+
+### 기능 상태 (세션 8 변경분)
+| 기능 | 상태 |
+|---|---|
+| 경로 권한 전수 테스트 | 개발 및 테스트 완료 |
+| CSP 보고 전용·위반 수집 | 개발 및 테스트 완료 (로컬 E2E). 강제 전환은 승인 필요(A3) |
+| 경쟁 집계 캐시 | 개발 및 테스트 완료 (단위·E2E·부하 측정) |
+| 부하 측정 스크립트 | 개발 및 테스트 완료 (로컬 전용 DB) |
+| API 5xx 경보 | 개발 완료 / 테스트 미진행 — Terraform 적용 승인 필요(A1) |
+| 관리자 비상 생성 옵션 | 개발 및 테스트 완료 (스크립트 인자 검증, CLI 는 기존 e2e) |
+| DB 복구 리허설 | 승인 필요 (A2, 요금 발생) |
+| 운영 환경·도메인·실결제·실보상 | 승인 필요 / 외부 연동 대기 / 법률 검토 대기 |
 
 ## 세션 7 (2026-11-10) — Phase 8 준비 (스테이징 구축 계획)
 ### 완료
@@ -178,11 +198,9 @@
 | CI | 개발 및 테스트 완료 (GitHub Actions 통과) |
 
 ## 다음 세션 할 일 (우선순위)
-1. **Phase 8 스테이징 가동 완료 (2026-12-08)**: 인프라 57 · 자동 배포 · 최초 관리자(OTP) · 스테이징 점검 전체 13항목 통과
-   - 스테이징 전체 점검 다시 돌리기: `ops/staging-check-request.txt` 에 한 줄 추가해 develop 반영 (점검 회원 2명 생성)
-2. 다음: 사용자 직접 둘러보기 피드백 · 외부 키(토스 테스트, Claude, SES, 소셜) · 스테이징 도메인 연결 여부 · Phase 9
-   - 수동 실행 버튼은 main 워크플로에만 보임: Infra plan 은 develop push 자동, apply 는 `apply-request.txt` 변경 push + 승인자 승인
-2. 승인 후: Infra plan → apply → staging 환경 변수 → Deploy staging(seed) → 최초 관리자 → 스모크 테스트(E2E 를 스테이징 주소로)
-3. 외부 키: 토스 테스트 키, Claude 키, SES, 소셜 로그인 리디렉트
-4. Phase 9: 통합 검증·성능·보안 점검·운영 계정 준비
-5. 정리: E2E 가 만든 `plit_e2e_*` DB
+1. 승인 항목 처리 (`launch-checklist.md` 2장): A1 5xx 경보 apply → A2 DB 복구 리허설 → (1~2주 뒤) A3 CSP 강제
+2. 외부 키: 토스 테스트 키(스테이징 결제창), Claude, SES, 소셜 로그인 → 연동 확인
+3. 대표 직접 둘러보기 피드백 반영, 베타 사용자 모집 방식 결정
+4. 운영 환경(A4)·도메인(A5) 결정 후 production apply·첫 배포
+5. 정리: 로컬 `plit_e2e_*`·`plit_perf_test` DB
+- 스테이징 전체 점검 다시 돌리기: `ops/staging-check-request.txt` 에 한 줄 추가해 develop 반영

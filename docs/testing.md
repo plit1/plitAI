@@ -8,6 +8,33 @@
 | 브라우저 E2E | `apps/web/e2e/run.sh [core-flow phase3-flow phase4-flow phase5-flow phase6-flow phase7-flow]` | 흐름마다 새 DB `plit_e2e_*` 생성, API 는 NODE_ENV=staging(관리자 MFA 강제) |
 | CI | `.github/workflows/ci.yml` (postgres 서비스 컨테이너) | GitHub Actions 통과 (첫 실행에서 Prisma generate 누락 발견·수정) |
 
+## 세션 8 실행 결과 (Phase 9 출시 전 통합 검증, 2026-12-10)
+- API: **43 묶음 / 252건 통과** — 경로 보안 전수(`route-security.e2e-spec.ts`: 189개 경로, 공개 34개 검토 목록 일치, 비로그인 401·권한 403·빈 요청 5xx 없음), 경쟁 집계 캐시 단위 2건
+- 브라우저 E2E 6개 흐름 전부 통과 (CSP 보고 전용 상태). 로컬 위반은 개발 서버 전용 `ws://localhost:4000` 1건뿐
+- 의존성: `pnpm audit --prod` 9건(높음 7) → overrides 로 1건(deepmerge-ts, Prisma 설정 전용 → 위험 수용)
+- 비밀값 점검: Git 전체 이력 키·개인키·.env·계정 ID·관리자 이메일 0건
+- 성능 (`apps/api/perf/run.sh`, 전용 DB, 4코어, 동시 20 연결, 10초):
+
+| 엔드포인트 | RPS | p50 ms | p97.5 ms | 오류 |
+|---|---:|---:|---:|---:|
+| GET /certifications | 379 | 50 | 81 | 0 |
+| GET /challenges | 407 | 46 | 79 | 0 |
+| GET /challenges/:id (3,000명 회차) | 1084 | 17 | 30 | 0 |
+| GET /community/posts | 804 | 24 | 40 | 0 |
+| GET /jobs | 537 | 35 | 56 | 0 |
+| GET /ads/feed | 1205 | 16 | 26 | 0 |
+| GET /me/points · /history | 900 · 810 | 22 · 23 | 31 · 42 | 0 |
+| GET /enrollments/:id/dashboard (3,000명 회차 경쟁) | 139 | 138 | 201 | 0 |
+| GET /me/enrollments | 653 | 28 | 52 | 0 |
+| POST /ads/events | 928 | 20 | 39 | 0 |
+
+  - 발견·수정: 경쟁 대시보드가 요청마다 회차 7일치 학습 기록(약 3.5만 건) 집계 → 10 RPS·p50 1.8초. 인덱스로는 해결 불가(회차 데이터 자체가 큼) 확인 후 회차 단위 30초 캐시(동시 요청 공유, 내 학습 반영 시 즉시 무효화)
+  - 주간 WIN 판정 작업이 참가자마다 회차 전체를 재조회 → 회차당 1회로
+  - 광고 이벤트는 같은 IP 분당 120건 제한이 의도대로 동작(429) — 측정은 로컬에서 접속자 IP 를 바꿔 쓰기 경로만 측정
+- 웹 첫 로딩 JS: 공통 102kB, 최대 125kB(스터디룸)
+- 관리자 비상 생성 스크립트 인자 전달(`--allow-additional`, 잘못된 옵션 거부) 확인
+- 미검증: Terraform validate(이 세션은 레지스트리 차단 → develop 반영 시 CI Infra plan 에서 확인), 스테이징 반영 후 점검·CSP 위반 수집(아래 결과 참고)
+
 ## 스테이징 점검 (2026-12-08, 실제 AWS 스테이징)
 - 실행: GitHub Actions `Staging check` (`apps/web/e2e/staging-check.mjs`) — quick 은 매 배포 후 자동, full 은 `ops/staging-check-request.txt` 변경 시
 - quick 6항목: API 상태 · HTTP→HTTPS·HSTS · 기본 데이터 · 비로그인 차단 · 자격증 찾기 화면·광고·정적 파일 · 모바일 — **통과**
