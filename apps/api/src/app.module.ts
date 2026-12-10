@@ -17,6 +17,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CertificationsModule } from './modules/certifications/certifications.module';
 import { ChallengesModule } from './modules/challenges/challenges.module';
 import { EntitlementModule } from './modules/challenges/entitlement.service';
+import { CspReportController } from './modules/health/csp-report.controller';
 import { HealthController } from './modules/health/health.controller';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { OpenRunModule } from './modules/open-run/open-run.module';
@@ -57,7 +58,7 @@ import { VerificationsModule } from './modules/verifications/verifications.modul
     PrismaModule, StorageModule, AuditModule, XpModule, NotificationsModule, ReferralModule, PolicyModule, PointsModule, EntitlementModule, AuthModule, UsersModule,
     CertificationsModule, ChallengesModule, StudyModule, PaymentsModule, VerificationsModule, AdminModule, OpenRunModule, ExamScheduleModule, QuizModule, StrategyModule, CommunityModule, StudyRoomModule, SettlementModule, GamificationModule, MyCertsModule, JobsModule, StartupModule, MallModule, AdsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, CspReportController],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
