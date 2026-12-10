@@ -37,8 +37,11 @@ resource "aws_instance" "app" {
     id      = aws_launch_template.app.id
     version = aws_launch_template.app.latest_version
   }
+  tags = { Name = "${local.name}-app", Role = "app" } # 템플릿의 인스턴스 태그와 동일하게 명시 (없으면 plan 이 태그 삭제로 봄)
   lifecycle {
-    ignore_changes = [launch_template] # 템플릿 수정이 서버 교체로 이어지지 않게 (교체는 의도적으로만)
+    # 템플릿 수정이 서버 교체로 이어지지 않게 (교체는 의도적으로만).
+    # user_data 는 템플릿에서 받은 값 — 여기서 비교하면 "삭제"로 보여 서버 중지·재시작이 일어날 수 있어 무시
+    ignore_changes = [launch_template, user_data, user_data_base64]
   }
 }
 

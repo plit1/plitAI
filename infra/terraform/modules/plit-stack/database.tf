@@ -8,8 +8,9 @@ resource "aws_db_parameter_group" "this" {
   name   = "${local.name}-pg16"
   family = "postgres16"
   parameter {
-    name  = "rds.force_ssl" # 암호화 연결만 허용
-    value = "1"
+    name         = "rds.force_ssl" # 암호화 연결만 허용
+    value        = "1"
+    apply_method = "pending-reboot" # AWS 에 저장된 값과 맞춤 (다르면 매 plan 마다 변경으로 표시)
   }
   parameter {
     name  = "log_min_duration_statement" # 1초 넘는 느린 쿼리 기록
