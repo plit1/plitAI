@@ -33,7 +33,9 @@
   - 광고 이벤트는 같은 IP 분당 120건 제한이 의도대로 동작(429) — 측정은 로컬에서 접속자 IP 를 바꿔 쓰기 경로만 측정
 - 웹 첫 로딩 JS: 공통 102kB, 최대 125kB(스터디룸)
 - 관리자 비상 생성 스크립트 인자 전달(`--allow-additional`, 잘못된 옵션 거부) 확인
-- 미검증: Terraform validate(이 세션은 레지스트리 차단 → develop 반영 시 CI Infra plan 에서 확인), 스테이징 반영 후 점검·CSP 위반 수집(아래 결과 참고)
+- 스테이징 반영(develop d74737a): CI 통과 → arm64 배포 성공 → quick 6항목 통과 → **full 13항목 통과**, 두 점검 모두 **CSP 보고 전용 위반 0건** (CloudFront 경유 wss 실시간 채팅 포함)
+- Infra plan(실제 AWS): 처음 `2 추가 · 3 변경` → 변경 3건은 Phase 8 코드의 드리프트(EC2 태그 삭제·user_data 제거로 서버 중지 가능성, DB 파라미터 적용 방식)로 확인·수정 → **`2 추가(5xx 경보) · 0 변경 · 0 삭제`**. apply 는 승인 대기(A1)
+- 미검증: 토스 결제창 CSP(테스트 키 없음 — 모의 결제만), 5xx 경보 실제 발송(apply 전)
 
 ## 스테이징 점검 (2026-12-08, 실제 AWS 스테이징)
 - 실행: GitHub Actions `Staging check` (`apps/web/e2e/staging-check.mjs`) — quick 은 매 배포 후 자동, full 은 `ops/staging-check-request.txt` 변경 시
