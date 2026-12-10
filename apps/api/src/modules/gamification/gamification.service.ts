@@ -91,9 +91,10 @@ export class GamificationService implements OnModuleInit, OnModuleDestroy {
     for (const o of offerings) {
       const enrs = await this.prisma.enrollment.findMany({ where: { offeringId: o.id, status: 'ACTIVE', user: { isTest: false, status: 'ACTIVE' } }, select: { id: true, userId: true } });
       if (enrs.length < 10) continue; // 최소 표본 미만 회차는 판정 불가
+      const rows = await this.study.cohort(o.id, now, true); // 회차당 1회만 집계 (참가자마다 재조회하지 않음)
       for (const e of enrs) {
         checked++;
-        const v = await this.study.competition(o.id, e.userId, now);
+        const v = await this.study.competition(o.id, e.userId, now, rows);
         if (v.wdl.status !== 'WIN') continue;
         const r = await this.prisma.$transaction((tx) => this.xp.award(tx, e.userId, [{ eventKey: `weekly-win:${e.id}:${week}`, sourceType: 'weekly', sourceId: e.id, deltaXp: GX.weeklyWinXp }]));
         if (r.awarded) awarded++;

@@ -3,7 +3,7 @@ import { Prisma, StudySession } from '@prisma/client';
 import { AppError, Conflict, NotFound } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { daysBetween, kstDate } from '../../common/time';
-import { challengeIndex, competitionView, INDEX_DEFAULTS, studyWindow } from '../analytics/challenge-index';
+import { challengeIndex, CohortRow, competitionView, INDEX_DEFAULTS, studyWindow } from '../analytics/challenge-index';
 import { EntitlementService } from '../challenges/entitlement.service';
 import { XpEvent, XpService } from '../gamification/xp.service';
 import { ReferralService } from '../referral/referral.service';
@@ -70,7 +70,7 @@ export class StudyService {
       throw new AppError('SESSION_TOO_LONG', `1회 공부는 최대 ${STUDY_RULES.maxSessionMin}분까지 기록돼요. 타이머를 확인해주세요.`, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.studySession.updateMany({ where: { id: s.id, status: { in: ['RUNNING', 'PAUSED'] } }, data: { status: 'COMPLETED' } });
       if (count === 0) throw Conflict('ALREADY_RECORDED', '이미 반영된 학습 기록이에요.');
 
@@ -104,6 +104,10 @@ export class StudyService {
       await this.referral.onValidStudy(tx, userId, s.enrollmentId, s.id); // 초대받은 회원의 첫 유효 학습 → 보상 승인 대기
       return { minutes, xp, missionCleared: cleared, streak: updated.streak, progress: updated.progress, levelUp: xpResult.levelAfter > xpResult.levelBefore ? xpResult.levelAfter : null };
     });
+    // 내 기록이 바로 회차 비교에 보이도록 해당 회차 캐시를 비운다
+    const e = await this.prisma.enrollment.findUnique({ where: { id: s.enrollmentId }, select: { offeringId: true } });
+    if (e) this.invalidateCohort(e.offeringId);
+    return result;
   }
 
   view(s: StudySession) {
@@ -133,8 +137,30 @@ export class StudyService {
   /**
    * 회차 경쟁 뷰 입력: 같은 회차 참가자(취소 제외·테스트/탈퇴 계정 제외)의 KST 일별 학습 분, 참여일, 누적.
    * 집계만 반환하며 타인 원천 기록은 응답에 포함하지 않는다.
+   * 성능: 회차 전체 7일치 학습 기록을 훑는 무거운 집계라 회차 단위로 짧게(기본 30초) 캐시한다.
+   * 내 공부가 반영되면(stop) 해당 회차 캐시를 바로 지운다. 동시 요청은 한 번의 조회를 공유한다.
    */
-  async competition(offeringId: string, meId: string, now = new Date()) {
+  private readonly cohortCache = new Map<string, { at: number; p: Promise<CohortRow[]> }>();
+  private readonly cohortTtlMs = Number(process.env.COMPETITION_CACHE_SEC ?? (process.env.NODE_ENV === 'test' ? 0 : 30)) * 1000;
+
+  async cohort(offeringId: string, now = new Date(), fresh = false): Promise<CohortRow[]> {
+    const key = `${offeringId}|${kstDate(now)}`;
+    const hit = this.cohortCache.get(key);
+    if (!fresh && hit && Date.now() - hit.at < this.cohortTtlMs) return hit.p;
+    const p = this.loadCohort(offeringId, now);
+    if (this.cohortTtlMs > 0) {
+      if (this.cohortCache.size > 500) this.cohortCache.clear();
+      this.cohortCache.set(key, { at: Date.now(), p });
+      p.catch(() => this.cohortCache.delete(key));
+    }
+    return p;
+  }
+
+  invalidateCohort(offeringId: string) {
+    for (const k of this.cohortCache.keys()) if (k.startsWith(offeringId + '|')) this.cohortCache.delete(k);
+  }
+
+  private async loadCohort(offeringId: string, now: Date): Promise<CohortRow[]> {
     const today = kstDate(now);
     const since = new Date(Date.parse(`${today}T00:00:00+09:00`) - 6 * 86400000);
     const [enrs, daily] = await Promise.all([
@@ -147,8 +173,11 @@ export class StudyService {
     ]);
     const byUser = new Map<string, Record<string, number>>();
     for (const d of daily) { const m = byUser.get(d.userId) ?? {}; m[d.day] = Number(d.m); byUser.set(d.userId, m); }
-    const rows = enrs.map((e) => ({ userId: e.userId, enrolledDay: kstDate(e.joinedAt), daily: byUser.get(e.userId) ?? {}, cumulative: e.record?.totalMin ?? 0 }));
-    return competitionView(rows, meId, today);
+    return enrs.map((e) => ({ userId: e.userId, enrolledDay: kstDate(e.joinedAt), daily: byUser.get(e.userId) ?? {}, cumulative: e.record?.totalMin ?? 0 }));
+  }
+
+  async competition(offeringId: string, meId: string, now = new Date(), rows?: CohortRow[]) {
+    return competitionView(rows ?? (await this.cohort(offeringId, now)), meId, kstDate(now));
   }
 
   /** 대시보드: 학습기록 + PLIT 도전 지표(추정) + 회차 내 비교 */
