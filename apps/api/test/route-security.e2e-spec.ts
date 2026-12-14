@@ -11,6 +11,11 @@ import { collectRoutes, concrete, RouteInfo } from './routes';
 
 /** 검토 완료된 공개 API (2026-12-10). 추가 시 이유를 커밋 메시지에 남길 것 */
 const REVIEWED_PUBLIC = [
+  'GET /api/v1/finder/options',
+  'GET /api/v1/finder/dream',
+  'GET /api/v1/finder/search',
+  'POST /api/v1/finder/recommend',
+  'POST /api/v1/finder/events',
   'GET /api/v1/ads/:id',
   'POST /api/v1/ads/events',
   'GET /api/v1/ads/feed',

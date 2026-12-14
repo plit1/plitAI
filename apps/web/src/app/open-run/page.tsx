@@ -43,7 +43,7 @@ export default function OpenRun() {
         <p className="mt-1 text-sm text-ink-soft">같이 준비할 사람이 목표 인원만큼 모이면 운영팀이 개설을 검토해요. 자동으로 개설되지는 않아요.</p>
       </header>
 
-      {err && <div role="alert" className="card bg-risk-tint p-4 text-sm text-risk">{err.text}{err.certId && <> · <Link className="font-semibold underline" href={`/finder?q=${encodeURIComponent(form.title)}`}>자격증찾기에서 보기</Link></>}</div>}
+      {err && <div role="alert" className="card bg-risk-tint p-4 text-sm text-risk">{err.text}{err.certId && <> · <Link className="font-semibold underline" href={`/finder?mode=search&q=${encodeURIComponent(form.title)}`}>자격증찾기에서 보기</Link></>}</div>}
       {msg && <p role="status" className="rounded-xl bg-clear-tint p-3 text-sm text-clear-deep">{msg}</p>}
 
       {me ? (

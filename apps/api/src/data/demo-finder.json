@@ -1,0 +1,1566 @@
+{
+ "seedDate": "2026-11-26",
+ "interests": [
+  [
+   "it",
+   "IT·컴퓨터"
+  ],
+  [
+   "design",
+   "디자인·예술"
+  ],
+  [
+   "beauty",
+   "뷰티·패션"
+  ],
+  [
+   "food",
+   "요리·제과제빵"
+  ],
+  [
+   "cafe",
+   "카페·음료"
+  ],
+  [
+   "office",
+   "경영·사무"
+  ],
+  [
+   "tech",
+   "기술·기계"
+  ],
+  [
+   "health",
+   "의료·보건"
+  ],
+  [
+   "animal",
+   "동물·반려동물"
+  ],
+  [
+   "nature",
+   "자연·환경"
+  ],
+  [
+   "people",
+   "사람과 소통"
+  ],
+  [
+   "etc",
+   "기타"
+  ]
+ ],
+ "goals": [
+  [
+   "job",
+   "취업"
+  ],
+  [
+   "change",
+   "이직·직무 전환"
+  ],
+  [
+   "startup",
+   "창업"
+  ],
+  [
+   "self",
+   "자기계발·취미"
+  ],
+  [
+   "explore",
+   "진로 탐색"
+  ]
+ ],
+ "majors": [
+  [
+   "cs",
+   "컴퓨터·정보"
+  ],
+  [
+   "biz",
+   "경영·회계·경제"
+  ],
+  [
+   "design",
+   "디자인·예술"
+  ],
+  [
+   "health",
+   "보건·간호"
+  ],
+  [
+   "welfare",
+   "사회복지·심리"
+  ],
+  [
+   "food",
+   "조리·식품"
+  ],
+  [
+   "beauty",
+   "미용·뷰티"
+  ],
+  [
+   "elec",
+   "전기·전자"
+  ],
+  [
+   "mech",
+   "기계·건설·안전·환경"
+  ],
+  [
+   "edu",
+   "교육·아동"
+  ],
+  [
+   "lang",
+   "어문·국제"
+  ],
+  [
+   "sport",
+   "체육"
+  ]
+ ],
+ "edu": [
+  "고등학교 재학",
+  "고등학교 졸업",
+  "전문대 재학·졸업",
+  "4년제 대학 재학",
+  "4년제 대학 졸업",
+  "대학원",
+  "기타"
+ ],
+ "status": [
+  "학생",
+  "재직자",
+  "구직자",
+  "기타"
+ ],
+ "hours": [
+  [
+   "h1",
+   "주 3시간 이하",
+   3
+  ],
+  [
+   "h2",
+   "주 3~7시간",
+   5
+  ],
+  [
+   "h3",
+   "주 7~14시간",
+   10
+  ],
+  [
+   "h4",
+   "주 14시간 이상",
+   16
+  ]
+ ],
+ "period": [
+  [
+   "p1",
+   "1개월 이내",
+   4
+  ],
+  [
+   "p2",
+   "3개월",
+   12
+  ],
+  [
+   "p3",
+   "6개월",
+   26
+  ],
+  [
+   "p4",
+   "1년 이상",
+   52
+  ]
+ ],
+ "exp": [
+  "처음 준비해요",
+  "준비해 본 적 있어요",
+  "자격증 합격 경험이 있어요"
+ ],
+ "mbti": [
+  "ISTJ",
+  "ISFJ",
+  "INFJ",
+  "INTJ",
+  "ISTP",
+  "ISFP",
+  "INFP",
+  "INTP",
+  "ESTP",
+  "ESFP",
+  "ENFP",
+  "ENTP",
+  "ESTJ",
+  "ESFJ",
+  "ENFJ",
+  "ENTJ"
+ ],
+ "tags": {
+  "industrial-safety": {
+   "i": {
+    "tech": 1,
+    "nature": 0.3
+   },
+   "soc": 0.2,
+   "vari": 0.2,
+   "g": {
+    "job": 1,
+    "change": 0.9,
+    "startup": 0.1,
+    "self": 0.2,
+    "explore": 0.4
+   },
+   "majors": [
+    "mech",
+    "elec"
+   ],
+   "elig": "R4"
+  },
+  "electric": {
+   "i": {
+    "tech": 1
+   },
+   "soc": -0.3,
+   "vari": -0.2,
+   "g": {
+    "job": 1,
+    "change": 0.8,
+    "startup": 0.3,
+    "self": 0.2,
+    "explore": 0.3
+   },
+   "majors": [
+    "elec",
+    "mech"
+   ],
+   "elig": "R4"
+  },
+  "construction-safety": {
+   "i": {
+    "tech": 1,
+    "nature": 0.2
+   },
+   "soc": 0.3,
+   "vari": 0.3,
+   "g": {
+    "job": 1,
+    "change": 0.8,
+    "startup": 0.1,
+    "self": 0.1,
+    "explore": 0.3
+   },
+   "majors": [
+    "mech"
+   ],
+   "elig": "R4"
+  },
+  "hazmat": {
+   "i": {
+    "tech": 0.9,
+    "nature": 0.4
+   },
+   "soc": -0.3,
+   "vari": -0.5,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0.1,
+    "self": 0.2,
+    "explore": 0.3
+   },
+   "majors": [
+    "mech"
+   ],
+   "elig": "R2"
+  },
+  "industrial-hygiene": {
+   "i": {
+    "health": 0.7,
+    "tech": 0.6,
+    "nature": 0.6
+   },
+   "soc": 0,
+   "vari": -0.2,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0,
+    "self": 0.2,
+    "explore": 0.3
+   },
+   "majors": [
+    "health",
+    "mech"
+   ],
+   "elig": "R4"
+  },
+  "realtor": {
+   "i": {
+    "office": 0.6,
+    "people": 0.8
+   },
+   "soc": 0.8,
+   "vari": 0.5,
+   "g": {
+    "job": 0.6,
+    "change": 0.8,
+    "startup": 1,
+    "self": 0.5,
+    "explore": 0.4
+   },
+   "majors": [
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "distribution": {
+   "i": {
+    "office": 0.8,
+    "people": 0.4,
+    "cafe": 0.2
+   },
+   "soc": 0.3,
+   "vari": 0.2,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.6,
+    "self": 0.4,
+    "explore": 0.5
+   },
+   "majors": [
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "logistics": {
+   "i": {
+    "office": 0.7,
+    "tech": 0.3
+   },
+   "soc": 0,
+   "vari": -0.2,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0.3,
+    "self": 0.3,
+    "explore": 0.4
+   },
+   "majors": [
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "computer-1": {
+   "i": {
+    "office": 1,
+    "it": 0.6
+   },
+   "soc": -0.6,
+   "vari": -0.7,
+   "g": {
+    "job": 1,
+    "change": 0.7,
+    "startup": 0.2,
+    "self": 0.5,
+    "explore": 0.6
+   },
+   "majors": [
+    "biz",
+    "cs"
+   ],
+   "elig": "N"
+  },
+  "computer-2": {
+   "i": {
+    "office": 1,
+    "it": 0.4
+   },
+   "soc": -0.6,
+   "vari": -0.7,
+   "g": {
+    "job": 0.9,
+    "change": 0.6,
+    "startup": 0.2,
+    "self": 0.6,
+    "explore": 0.8
+   },
+   "majors": [],
+   "elig": "N"
+  },
+  "word": {
+   "i": {
+    "office": 0.8,
+    "it": 0.3
+   },
+   "soc": -0.6,
+   "vari": -0.8,
+   "g": {
+    "job": 0.7,
+    "change": 0.4,
+    "startup": 0.1,
+    "self": 0.6,
+    "explore": 0.8
+   },
+   "majors": [],
+   "elig": "N"
+  },
+  "engineer-info": {
+   "i": {
+    "it": 1
+   },
+   "soc": -0.6,
+   "vari": 0.1,
+   "g": {
+    "job": 1,
+    "change": 0.9,
+    "startup": 0.4,
+    "self": 0.4,
+    "explore": 0.4
+   },
+   "majors": [
+    "cs"
+   ],
+   "elig": "R4"
+  },
+  "sqld": {
+   "i": {
+    "it": 0.9,
+    "office": 0.4
+   },
+   "soc": -0.8,
+   "vari": -0.3,
+   "g": {
+    "job": 0.9,
+    "change": 0.8,
+    "startup": 0.2,
+    "self": 0.5,
+    "explore": 0.5
+   },
+   "majors": [
+    "cs",
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "adsp": {
+   "i": {
+    "it": 0.8,
+    "office": 0.5
+   },
+   "soc": -0.6,
+   "vari": 0.1,
+   "g": {
+    "job": 0.9,
+    "change": 0.8,
+    "startup": 0.3,
+    "self": 0.5,
+    "explore": 0.6
+   },
+   "majors": [
+    "cs",
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "account-1": {
+   "i": {
+    "office": 1
+   },
+   "soc": -0.6,
+   "vari": -0.8,
+   "g": {
+    "job": 1,
+    "change": 0.7,
+    "startup": 0.4,
+    "self": 0.4,
+    "explore": 0.5
+   },
+   "majors": [
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "tax-2": {
+   "i": {
+    "office": 1
+   },
+   "soc": -0.6,
+   "vari": -0.7,
+   "g": {
+    "job": 1,
+    "change": 0.7,
+    "startup": 0.5,
+    "self": 0.3,
+    "explore": 0.4
+   },
+   "majors": [
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "gtq": {
+   "i": {
+    "design": 1,
+    "it": 0.5
+   },
+   "soc": -0.6,
+   "vari": 0.6,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.5,
+    "self": 0.8,
+    "explore": 0.7
+   },
+   "majors": [
+    "design"
+   ],
+   "elig": "N"
+  },
+  "caregiver": {
+   "i": {
+    "health": 0.8,
+    "people": 1
+   },
+   "soc": 1,
+   "vari": 0.2,
+   "g": {
+    "job": 1,
+    "change": 0.9,
+    "startup": 0.3,
+    "self": 0.3,
+    "explore": 0.4
+   },
+   "majors": [
+    "welfare",
+    "health"
+   ],
+   "elig": "C"
+  },
+  "nurse-aide": {
+   "i": {
+    "health": 1,
+    "people": 0.8
+   },
+   "soc": 0.9,
+   "vari": 0.3,
+   "g": {
+    "job": 1,
+    "change": 0.8,
+    "startup": 0,
+    "self": 0.2,
+    "explore": 0.4
+   },
+   "majors": [
+    "health"
+   ],
+   "elig": "C"
+  },
+  "social-worker": {
+   "i": {
+    "people": 1,
+    "health": 0.3
+   },
+   "soc": 1,
+   "vari": 0.5,
+   "g": {
+    "job": 1,
+    "change": 0.8,
+    "startup": 0.2,
+    "self": 0.3,
+    "explore": 0.5
+   },
+   "majors": [
+    "welfare",
+    "edu"
+   ],
+   "elig": "C"
+  },
+  "hospital-coord": {
+   "i": {
+    "health": 0.7,
+    "people": 1,
+    "office": 0.4
+   },
+   "soc": 1,
+   "vari": 0.4,
+   "g": {
+    "job": 1,
+    "change": 0.7,
+    "startup": 0,
+    "self": 0.3,
+    "explore": 0.6
+   },
+   "majors": [
+    "health",
+    "biz"
+   ],
+   "elig": "N"
+  },
+  "sports-2": {
+   "i": {
+    "people": 0.8,
+    "health": 0.5,
+    "nature": 0.3
+   },
+   "soc": 0.9,
+   "vari": 0.6,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.6,
+    "self": 0.8,
+    "explore": 0.5
+   },
+   "majors": [
+    "sport",
+    "edu"
+   ],
+   "elig": "A"
+  },
+  "counselor": {
+   "i": {
+    "people": 1,
+    "health": 0.4
+   },
+   "soc": 0.8,
+   "vari": 0.4,
+   "g": {
+    "job": 0.6,
+    "change": 0.6,
+    "startup": 0.4,
+    "self": 0.9,
+    "explore": 0.6
+   },
+   "majors": [
+    "welfare",
+    "edu"
+   ],
+   "elig": "C"
+  },
+  "hair": {
+   "i": {
+    "beauty": 1,
+    "people": 0.7,
+    "design": 0.5
+   },
+   "soc": 0.8,
+   "vari": 0.7,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 1,
+    "self": 0.5,
+    "explore": 0.5
+   },
+   "majors": [
+    "beauty",
+    "design"
+   ],
+   "elig": "N"
+  },
+  "nail": {
+   "i": {
+    "beauty": 1,
+    "design": 0.6,
+    "people": 0.6
+   },
+   "soc": 0.6,
+   "vari": 0.6,
+   "g": {
+    "job": 0.8,
+    "change": 0.7,
+    "startup": 1,
+    "self": 0.7,
+    "explore": 0.6
+   },
+   "majors": [
+    "beauty",
+    "design"
+   ],
+   "elig": "N"
+  },
+  "skin": {
+   "i": {
+    "beauty": 1,
+    "health": 0.4,
+    "people": 0.7
+   },
+   "soc": 0.8,
+   "vari": 0.3,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 1,
+    "self": 0.5,
+    "explore": 0.5
+   },
+   "majors": [
+    "beauty",
+    "health"
+   ],
+   "elig": "N"
+  },
+  "makeup": {
+   "i": {
+    "beauty": 1,
+    "design": 0.8,
+    "people": 0.6
+   },
+   "soc": 0.6,
+   "vari": 0.9,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.8,
+    "self": 0.7,
+    "explore": 0.6
+   },
+   "majors": [
+    "beauty",
+    "design"
+   ],
+   "elig": "N"
+  },
+  "barber": {
+   "i": {
+    "beauty": 0.9,
+    "people": 0.7
+   },
+   "soc": 0.7,
+   "vari": 0.4,
+   "g": {
+    "job": 0.7,
+    "change": 0.6,
+    "startup": 0.9,
+    "self": 0.4,
+    "explore": 0.4
+   },
+   "majors": [
+    "beauty"
+   ],
+   "elig": "N"
+  },
+  "personal-color": {
+   "i": {
+    "beauty": 0.8,
+    "design": 0.8,
+    "people": 0.8
+   },
+   "soc": 0.9,
+   "vari": 0.7,
+   "g": {
+    "job": 0.4,
+    "change": 0.4,
+    "startup": 0.6,
+    "self": 0.9,
+    "explore": 0.7
+   },
+   "majors": [
+    "beauty",
+    "design"
+   ],
+   "elig": "N"
+  },
+  "barista": {
+   "i": {
+    "cafe": 1,
+    "food": 0.6,
+    "people": 0.6
+   },
+   "soc": 0.7,
+   "vari": 0.5,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.9,
+    "self": 0.8,
+    "explore": 0.8
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "korean-cook": {
+   "i": {
+    "food": 1
+   },
+   "soc": -0.1,
+   "vari": 0.3,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0.7,
+    "self": 0.7,
+    "explore": 0.7
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "western-cook": {
+   "i": {
+    "food": 1,
+    "cafe": 0.4
+   },
+   "soc": -0.1,
+   "vari": 0.5,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0.7,
+    "self": 0.7,
+    "explore": 0.6
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "pastry": {
+   "i": {
+    "food": 0.9,
+    "cafe": 0.8,
+    "design": 0.3
+   },
+   "soc": -0.3,
+   "vari": 0.5,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 1,
+    "self": 0.8,
+    "explore": 0.6
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "bread": {
+   "i": {
+    "food": 0.9,
+    "cafe": 0.6
+   },
+   "soc": -0.4,
+   "vari": -0.2,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 1,
+    "self": 0.7,
+    "explore": 0.5
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "bartender": {
+   "i": {
+    "food": 0.6,
+    "cafe": 0.7,
+    "people": 0.8
+   },
+   "soc": 0.9,
+   "vari": 0.7,
+   "g": {
+    "job": 0.8,
+    "change": 0.6,
+    "startup": 0.6,
+    "self": 0.6,
+    "explore": 0.5
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "rice-cake": {
+   "i": {
+    "food": 0.9,
+    "cafe": 0.5
+   },
+   "soc": -0.3,
+   "vari": -0.2,
+   "g": {
+    "job": 0.6,
+    "change": 0.5,
+    "startup": 0.9,
+    "self": 0.7,
+    "explore": 0.5
+   },
+   "majors": [
+    "food"
+   ],
+   "elig": "N"
+  },
+  "florist": {
+   "i": {
+    "nature": 1,
+    "design": 0.8
+   },
+   "soc": 0.3,
+   "vari": 0.8,
+   "g": {
+    "job": 0.6,
+    "change": 0.6,
+    "startup": 0.9,
+    "self": 0.9,
+    "explore": 0.6
+   },
+   "majors": [
+    "design"
+   ],
+   "elig": "N"
+  },
+  "organizer": {
+   "i": {
+    "etc": 0.6,
+    "people": 0.6,
+    "design": 0.3
+   },
+   "soc": 0.6,
+   "vari": 0.4,
+   "g": {
+    "job": 0.5,
+    "change": 0.6,
+    "startup": 0.7,
+    "self": 0.8,
+    "explore": 0.6
+   },
+   "majors": [],
+   "elig": "N"
+  },
+  "calligraphy": {
+   "i": {
+    "design": 0.9,
+    "etc": 0.4
+   },
+   "soc": -0.2,
+   "vari": 0.5,
+   "g": {
+    "job": 0.3,
+    "change": 0.3,
+    "startup": 0.6,
+    "self": 1,
+    "explore": 0.6
+   },
+   "majors": [
+    "design"
+   ],
+   "elig": "N"
+  },
+  "leather": {
+   "i": {
+    "design": 0.8,
+    "etc": 0.5
+   },
+   "soc": -0.6,
+   "vari": 0.5,
+   "g": {
+    "job": 0.3,
+    "change": 0.4,
+    "startup": 0.8,
+    "self": 1,
+    "explore": 0.5
+   },
+   "majors": [
+    "design"
+   ],
+   "elig": "N"
+  },
+  "wallpaper": {
+   "i": {
+    "tech": 0.8,
+    "design": 0.3
+   },
+   "soc": -0.2,
+   "vari": 0.3,
+   "g": {
+    "job": 0.8,
+    "change": 0.8,
+    "startup": 0.7,
+    "self": 0.4,
+    "explore": 0.4
+   },
+   "majors": [
+    "mech"
+   ],
+   "elig": "N"
+  },
+  "childcare": {
+   "i": {
+    "people": 0.9,
+    "etc": 0.4
+   },
+   "soc": 1,
+   "vari": 0.6,
+   "g": {
+    "job": 1,
+    "change": 0.8,
+    "startup": 0.3,
+    "self": 0.3,
+    "explore": 0.5
+   },
+   "majors": [
+    "edu",
+    "welfare"
+   ],
+   "elig": "C"
+  },
+  "korean-history": {
+   "i": {
+    "etc": 0.5,
+    "office": 0.3
+   },
+   "soc": -0.6,
+   "vari": -0.4,
+   "g": {
+    "job": 0.7,
+    "change": 0.3,
+    "startup": 0,
+    "self": 0.8,
+    "explore": 0.7
+   },
+   "majors": [
+    "edu"
+   ],
+   "elig": "N"
+  },
+  "korean-teacher": {
+   "i": {
+    "people": 0.8,
+    "etc": 0.5
+   },
+   "soc": 0.9,
+   "vari": 0.6,
+   "g": {
+    "job": 0.8,
+    "change": 0.7,
+    "startup": 0.4,
+    "self": 0.6,
+    "explore": 0.5
+   },
+   "majors": [
+    "lang",
+    "edu"
+   ],
+   "elig": "N"
+  },
+  "after-school": {
+   "i": {
+    "people": 0.9
+   },
+   "soc": 0.9,
+   "vari": 0.7,
+   "g": {
+    "job": 0.7,
+    "change": 0.6,
+    "startup": 0.4,
+    "self": 0.6,
+    "explore": 0.6
+   },
+   "majors": [
+    "edu"
+   ],
+   "elig": "C"
+  },
+  "reading-guide": {
+   "i": {
+    "people": 0.7,
+    "etc": 0.5
+   },
+   "soc": 0.7,
+   "vari": 0.4,
+   "g": {
+    "job": 0.5,
+    "change": 0.5,
+    "startup": 0.5,
+    "self": 0.8,
+    "explore": 0.6
+   },
+   "majors": [
+    "edu",
+    "lang"
+   ],
+   "elig": "C"
+  },
+  "toeic": {
+   "i": {
+    "etc": 0.4,
+    "office": 0.4
+   },
+   "soc": -0.4,
+   "vari": -0.2,
+   "g": {
+    "job": 1,
+    "change": 0.7,
+    "startup": 0,
+    "self": 0.6,
+    "explore": 0.7
+   },
+   "majors": [
+    "lang"
+   ],
+   "elig": "N"
+  },
+  "toeic-speaking": {
+   "i": {
+    "people": 0.4,
+    "office": 0.3
+   },
+   "soc": 0.3,
+   "vari": 0.2,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0,
+    "self": 0.6,
+    "explore": 0.6
+   },
+   "majors": [
+    "lang"
+   ],
+   "elig": "N"
+  },
+  "jlpt": {
+   "i": {
+    "etc": 0.5
+   },
+   "soc": -0.2,
+   "vari": 0.2,
+   "g": {
+    "job": 0.7,
+    "change": 0.6,
+    "startup": 0,
+    "self": 0.8,
+    "explore": 0.6
+   },
+   "majors": [
+    "lang"
+   ],
+   "elig": "N"
+  },
+  "opic": {
+   "i": {
+    "people": 0.4,
+    "office": 0.3
+   },
+   "soc": 0.4,
+   "vari": 0.3,
+   "g": {
+    "job": 0.9,
+    "change": 0.7,
+    "startup": 0,
+    "self": 0.5,
+    "explore": 0.6
+   },
+   "majors": [
+    "lang"
+   ],
+   "elig": "N"
+  }
+ },
+ "course": {
+  "caregiver": "지정 교육기관의 표준교육과정(이론·실기·실습) 이수 후 응시",
+  "nurse-aide": "간호조무사 교육과정(교육기관·특성화고 등) 이수 후 응시",
+  "social-worker": "법정 교과목 이수와 현장실습 후 자격 발급(시험 없음)",
+  "childcare": "보육 관련 교과목 이수와 보육실습 후 자격 발급",
+  "counselor": "발급기관 교육과정 이수 필요 · 기관별 요건 상이",
+  "after-school": "발급기관 교육과정 이수 필요 · 기관별 요건 상이",
+  "reading-guide": "발급기관 교육과정 이수 필요 · 기관별 요건 상이"
+ },
+ "eligText": {
+  "R4": "기사 등급 · 관련학과 졸업(예정) 또는 동일 직무 경력 등 응시자격 요건이 있어요",
+  "R2": "산업기사 등급 · 관련학과 졸업(예정) 또는 경력 등 응시자격 요건이 있어요",
+  "A": "연령 요건(만 18세 이상)과 필기·실기·연수 단계가 있어요",
+  "N": "별도 학력·경력 응시자격은 없어요"
+ },
+ "issuerUrl": {
+  "한국산업인력공단": "https://www.q-net.or.kr/",
+  "대한상공회의소": "https://license.korcham.net/",
+  "한국데이터산업진흥원": "https://www.dataq.or.kr/",
+  "한국세무사회": "https://license.kacpta.or.kr/",
+  "한국생산성본부": "https://license.kpc.or.kr/",
+  "한국보건의료인국가시험원": "https://www.kuksiwon.or.kr/",
+  "한국사회복지사협회": "https://www.welfare.net/",
+  "국민체육진흥공단": "https://sqms.kspo.or.kr/",
+  "한국보육진흥원": "https://chrd.childcare.go.kr/",
+  "국사편찬위원회": "https://www.historyexam.go.kr/",
+  "국립국어원 위탁": "https://www.q-net.or.kr/",
+  "ETS·YBM": "https://exam.toeic.co.kr/",
+  "일본국제교류기금": "https://www.jlpt.or.kr/",
+  "ACTFL·멀티캠퍼스": "https://www.opic.or.kr/"
+ },
+ "pqi": "https://www.pqi.or.kr/",
+ "sources": [
+  {
+   "id": "HRDK",
+   "name": "한국산업인력공단 국가자격 오픈 API",
+   "url": "https://openapi.hrdkorea.or.kr/main",
+   "scope": "국가기술자격 종목·시험일정·응시자격"
+  },
+  {
+   "id": "DATAGO",
+   "name": "공공데이터포털 국가자격 관련 API",
+   "url": "https://www.data.go.kr/",
+   "scope": "국가자격 종목·통계 데이터셋"
+  },
+  {
+   "id": "QNET",
+   "name": "Q-Net",
+   "url": "https://www.q-net.or.kr/",
+   "scope": "국가기술자격 공식 안내(링크 확인용)"
+  },
+  {
+   "id": "PQI",
+   "name": "민간자격정보서비스",
+   "url": "https://www.pqi.or.kr/",
+   "scope": "민간자격 등록·국가공인 여부, 등록번호"
+  }
+ ],
+ "dreamExamples": [
+  "카페 창업",
+  "뷰티 전문가",
+  "병원 취업",
+  "회계 사무",
+  "아이를 가르치는 일"
+ ],
+ "dreamRules": [
+  {
+   "fieldId": "cafe",
+   "title": "카페 창업",
+   "keywords": [
+    "카페",
+    "커피",
+    "창업",
+    "바리스타",
+    "디저트",
+    "베이커리",
+    "빵"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "barista",
+     "reason": "음료 제조 기본기를 가장 빠르게 증명해요",
+     "need": "카페 취업·창업 시 기본 신뢰도",
+     "use": "매장 운영, 직원 교육"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "pastry",
+     "reason": "디저트 메뉴로 객단가를 높일 수 있어요",
+     "need": "메뉴 다양화",
+     "use": "디저트 직접 생산"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "distribution",
+     "reason": "원가·재고·유통 구조를 이해하게 돼요",
+     "need": "매장 경영",
+     "use": "원가 관리, 발주"
+    }
+   ]
+  },
+  {
+   "fieldId": "nail",
+   "title": "뷰티 전문가",
+   "keywords": [
+    "네일",
+    "손톱",
+    "뷰티",
+    "미용",
+    "헤어",
+    "메이크업",
+    "피부",
+    "샵",
+    "숍"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "nail",
+     "reason": "네일숍 영업에 필요한 국가 자격이에요",
+     "need": "영업 신고 필수 요건",
+     "use": "시술, 창업"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "personal-color",
+     "reason": "컬러 컨설팅으로 서비스를 넓혀요",
+     "need": "고객 만족도",
+     "use": "컬러 추천, 상담"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "skin",
+     "reason": "토털 뷰티숍으로 확장할 수 있어요",
+     "need": "서비스 확장",
+     "use": "피부 관리 메뉴"
+    }
+   ]
+  },
+  {
+   "fieldId": "hospital",
+   "title": "병원 취업",
+   "keywords": [
+    "병원",
+    "의료",
+    "간호",
+    "취업",
+    "코디"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "hospital-coord",
+     "reason": "병원 서비스 직무를 빠르게 이해해요",
+     "need": "원무·응대 직무",
+     "use": "접수, 상담"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "nurse-aide",
+     "reason": "진료 보조 업무로 역할을 넓혀요",
+     "need": "의료기관 채용 요건",
+     "use": "진료 보조"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "computer-2",
+     "reason": "의료 행정 문서 업무에 강해져요",
+     "need": "행정 역량",
+     "use": "보고서, 통계"
+    }
+   ]
+  },
+  {
+   "fieldId": "care",
+   "title": "돌봄 분야",
+   "keywords": [
+    "돌봄",
+    "요양",
+    "복지",
+    "노인",
+    "어르신",
+    "사회복지"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "caregiver",
+     "reason": "돌봄 현장에서 가장 수요가 많은 자격이에요",
+     "need": "요양기관 취업 요건",
+     "use": "방문·시설 요양"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "counselor",
+     "reason": "정서 지원 역량을 더해요",
+     "need": "돌봄 품질",
+     "use": "상담, 정서 지원"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "social-worker",
+     "reason": "복지 기관 관리자로 성장할 수 있어요",
+     "need": "기관 운영 인력",
+     "use": "사례 관리"
+    }
+   ]
+  },
+  {
+   "fieldId": "account",
+   "title": "회계 사무",
+   "keywords": [
+    "회계",
+    "세무",
+    "사무",
+    "경리",
+    "재무",
+    "엑셀"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "account-1",
+     "reason": "회계 사무직 채용에서 가장 많이 보는 자격이에요",
+     "need": "분개·결산 기본기",
+     "use": "전표, 결산"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "computer-1",
+     "reason": "엑셀 실무 역량을 증명해요",
+     "need": "데이터 정리",
+     "use": "보고서, 집계"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "tax-2",
+     "reason": "세무 신고까지 맡을 수 있게 돼요",
+     "need": "세무 실무",
+     "use": "부가세·원천세"
+    }
+   ]
+  },
+  {
+   "fieldId": "data",
+   "title": "데이터 분석",
+   "keywords": [
+    "데이터",
+    "분석",
+    "sql",
+    "it",
+    "개발",
+    "통계"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "adsp",
+     "reason": "분석 개념을 공식 자격으로 정리해요",
+     "need": "분석 기초",
+     "use": "분석 기획"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "sqld",
+     "reason": "데이터를 직접 뽑아 쓰는 역량이에요",
+     "need": "데이터 추출",
+     "use": "쿼리 작성"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "engineer-info",
+     "reason": "IT 직무 전반으로 커리어를 넓혀요",
+     "need": "IT 직무 기본 자격",
+     "use": "시스템 이해"
+    }
+   ]
+  },
+  {
+   "fieldId": "teach",
+   "title": "아이를 가르치는 일",
+   "keywords": [
+    "아이",
+    "가르치",
+    "교육",
+    "보육",
+    "어린이",
+    "독서",
+    "방과후"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "after-school",
+     "reason": "방과후 수업을 가장 가볍게 시작할 수 있어요",
+     "need": "수업 진행 역량",
+     "use": "방과후 교실"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "reading-guide",
+     "reason": "독서 지도로 수업 주제를 넓혀요",
+     "need": "전문 프로그램",
+     "use": "독서 논술"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "childcare",
+     "reason": "보육 기관 정식 교사로 성장해요",
+     "need": "어린이집 채용 요건",
+     "use": "보육 교사"
+    }
+   ]
+  },
+  {
+   "fieldId": "craft",
+   "title": "공방 창업",
+   "keywords": [
+    "공방",
+    "공예",
+    "꽃",
+    "플라워",
+    "가죽",
+    "캘리",
+    "핸드메이드"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "calligraphy",
+     "reason": "원데이 클래스로 바로 수익을 낼 수 있어요",
+     "need": "수업 콘텐츠",
+     "use": "클래스 운영"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "florist",
+     "reason": "꽃 상품으로 판매 품목을 늘려요",
+     "need": "상품 다양화",
+     "use": "꽃다발, 장식"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "leather",
+     "reason": "고단가 공예 상품으로 확장해요",
+     "need": "브랜드 상품",
+     "use": "제품 판매"
+    }
+   ]
+  },
+  {
+   "fieldId": "safety",
+   "title": "산업안전 커리어",
+   "keywords": [
+    "안전",
+    "산업",
+    "건설",
+    "공장",
+    "현장",
+    "기사",
+    "전기"
+   ],
+   "steps": [
+    {
+     "stage": "FIRST CHALLENGE",
+     "certId": "industrial-safety",
+     "reason": "안전관리자 선임 요건을 갖출 수 있어요",
+     "need": "안전관리자 채용",
+     "use": "현장 안전관리"
+    },
+    {
+     "stage": "SKILL EXPANSION",
+     "certId": "construction-safety",
+     "reason": "건설 현장까지 활동 범위를 넓혀요",
+     "need": "건설 안전관리",
+     "use": "건설 현장"
+    },
+    {
+     "stage": "CAREER",
+     "certId": "industrial-hygiene",
+     "reason": "보건관리자로 커리어를 확장해요",
+     "need": "보건관리자 선임",
+     "use": "작업환경 관리"
+    }
+   ]
+  }
+ ]
+}

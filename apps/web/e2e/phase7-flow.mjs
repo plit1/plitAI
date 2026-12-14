@@ -113,13 +113,14 @@ try {
   await a.getByText('취소 · 포인트 복구').waitFor();
   step(6, '관리자 교환 취소(사유) → 5,000P 복구 → 내 쿠폰에 취소 표시');
 
-  // 7. 광고: 자격증 찾기 4장마다 광고 → 노출·클릭 → 상담 신청(연락처 없음) → 관리자 유효 승인 → 매출
-  await b.goto(`${WEB}/finder`);
+  // 7. 광고: 홈 전체 챌린지 목록 N장마다 광고 → 노출·클릭 → 상담 신청(연락처 없음) → 관리자 유효 승인 → 매출
+  await b.goto(`${WEB}/`);
   const ad = b.getByTestId('ad-card').first();
   await ad.scrollIntoViewIfNeeded();
   await b.waitForTimeout(800);
-  const idx = await b.locator('ul[aria-label^="검색 결과"] > li').evaluateAll((els) => els.findIndex((e) => e.querySelector('[data-testid="ad-card"]')));
-  if (idx !== 4) throw new Error('첫 광고 위치가 5번째가 아님: ' + idx);
+  const every = (await (await fetch('http://localhost:4000/api/v1/ads/feed')).json()).every;
+  const idx = await b.locator('section[aria-labelledby="all-title"] .grid > *').evaluateAll((els) => els.findIndex((e) => e.matches('[data-testid="ad-card"]')));
+  if (idx !== every) throw new Error(`첫 광고 위치가 ${every}장 뒤가 아님: ` + idx);
   await ad.click();
   await b.waitForURL('**/ads/**');
   await b.getByRole('note').getByText('예시 광고예요').waitFor();
@@ -135,7 +136,7 @@ try {
   await adm.getByText('처리했어요.').waitFor();
   await adm.getByText(/인정 매출 .*30,000원/).waitFor();
   await adm.screenshot({ path: `${OUT}/p7-admin-ads.png`, fullPage: true });
-  step(7, `광고: 4장 뒤 광고 카드 → 노출·클릭·폼시작·신청 이벤트(${ev}) → 예시 광고 고지 → 관리자 유효 승인 → 인정 매출 30,000원`);
+  step(7, `광고: 홈 목록 ${idx}장 뒤 광고 카드 → 노출·클릭·폼시작·신청 이벤트(${ev}) → 예시 광고 고지 → 관리자 유효 승인 → 인정 매출 30,000원`);
 
   // 8. 모바일
   const m = await newPage({ ...devices['iPhone 13'] });

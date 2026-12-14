@@ -79,6 +79,7 @@ export class UsersController {
       this.prisma.authIdentity.deleteMany({ where: { userId: u.id } }),
       this.prisma.favoriteCertification.deleteMany({ where: { userId: u.id } }),
       this.prisma.examRegistration.deleteMany({ where: { userId: u.id } }), // 수험번호(개인정보) 즉시 파기
+      this.prisma.savedRecommendation.deleteMany({ where: { userId: u.id } }), // 취향 추천 저장 결과(MBTI·지역 등) 파기
       this.prisma.user.update({ where: { id: u.id }, data: { status: 'WITHDRAWN', email: null, passwordHash: null, nickname: '탈퇴회원', mfaSecret: null, withdrawnAt: new Date() } }),
     ]);
     await this.tokens.revokeAll(u.id);

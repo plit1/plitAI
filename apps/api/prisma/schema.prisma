@@ -1212,3 +1212,59 @@ model IndexSnapshot {
 
   @@index([enrollmentId, createdAt])
 }
+
+// ───────────────────────── 내 자격증 찾기 · 취향 추천 (데모 v3.0 AF) ─────────────────────────
+
+/// 추천 태그 관리자 수정분. 기본값은 data/demo-finder.json (원본 자격 데이터와 분리)
+model CertRecTag {
+  certId    String   @id
+  interests Json? // { it: 0.8, office: 0.4 } — null 이면 기본값
+  jobs      String[] @default([]) // 관련 직무 표시 — 비어 있으면 취업하기 키워드
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+/// 추천 가중치 이력 (append-only, 가장 최근 행이 현재값)
+model FinderWeightVersion {
+  id        String   @id @default(cuid())
+  weights   Json // { interest, goal, major, env, region }
+  createdBy String?
+  createdAt DateTime @default(now())
+}
+
+/// 추천 실행 로그 — 회원과 연결하지 않음. MBTI·지역·학력·상태 등 개인 입력은 남기지 않고 분류 응답만 기록
+model RecommendationRun {
+  id        String   @id @default(cuid())
+  engine    String
+  weights   Json // 실제 반영 비율
+  input     Json // { interests, goal, majors, social, variety, eligOk, region: boolean }
+  top       Json // [{ id, score, parts }]
+  starter   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// 전환 지표 이벤트 (익명)
+model RecommendationEvent {
+  id        String   @id @default(cuid())
+  type      String // entry_ai | entry_search | detail | challenge | jobs | startup | save
+  runId     String?
+  certId    String?
+  createdAt DateTime @default(now())
+
+  @@index([type])
+}
+
+/// 회원이 직접 저장한 추천 결과 (선택 저장, 마이에서 삭제, 탈퇴 시 파기)
+model SavedRecommendation {
+  id        String   @id @default(cuid())
+  userId    String
+  input     Json
+  summary   String
+  top       Json // [{ id, score }]
+  engine    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

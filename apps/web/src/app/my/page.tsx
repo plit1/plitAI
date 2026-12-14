@@ -6,6 +6,7 @@ import { dday, pts } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
 import { Badge, ErrorBox, Spinner } from '@/components/ui';
+import { FinderMyCard } from '@/components/finder';
 
 interface Enr { id: string; plan: string; effectivePlan: string; status: string; rewardSnapshot: number; offering: { id: string; certName: string; round: string; examDaysLeft: number }; record: { progress: number; totalMin: number; streak: number } | null; verification: { status: string } | null }
 
@@ -35,6 +36,7 @@ export default function My() {
           ))}</ul>
         )}
       </section>
+      <FinderMyCard />
     </div>
   );
 }

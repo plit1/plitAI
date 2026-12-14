@@ -19,9 +19,21 @@ const OUT = process.env.PARITY_OUT ?? '/tmp/plit-parity';
 const OFFERING = 'industrial-safety-2027-1';
 const EMAIL = 'parity@example.com', PASSWORD = 'Parity1234';
 
-// [키, 데모 경로, 정식 경로(:e = 비교 회원 참여 ID), 데스크톱도 캡처]
+// 정식 화면은 시연 시나리오 버튼이 없으므로 같은 입력을 직접 채운다 (데모 AF_SCENARIOS A · 뷰티 창업형)
+async function scenarioA(p) {
+  const next = () => p.getByRole('button', { name: '다음', exact: true }).click();
+  await p.getByRole('button', { name: 'ENFP', exact: true }).click(); await p.getByRole('button', { name: '사람과 소통하는 일' }).click(); await next();
+  await p.getByRole('button', { name: '사람과 소통', exact: true }).click(); await p.getByRole('button', { name: '뷰티·패션', exact: true }).click();
+  for (const n of ['사람과 소통 관심도', '뷰티·패션 관심도']) await p.getByRole('group', { name: n }).getByRole('button', { name: '최고' }).click();
+  await next(); await p.getByLabel('시·도').selectOption('경기'); await p.getByRole('button', { name: '구직자', exact: true }).click(); await next();
+  await p.getByRole('button', { name: /^창업/ }).click(); await next();
+  await p.getByRole('button', { name: '주 3~7시간' }).click(); await p.getByRole('button', { name: '6개월' }).click(); await p.getByRole('button', { name: '처음 준비해요' }).click();
+  await p.getByRole('button', { name: '추천 TOP 5 보기' }).click(); await p.getByRole('heading', { name: '나에게 맞는 자격증 TOP 5' }).waitFor();
+}
+
+// [키, 데모 경로, 정식 경로(:e = 비교 회원 참여 ID), 데스크톱도 캡처, 정식 화면 조작(선택)]
 export const PAIRS = [
-  ['home', '/', '/', true], ['finder', '/finder', '/finder', true], ['challenge', `/challenges/${OFFERING}`, `/challenges/${OFFERING}`, true],
+  ['home', '/', '/', true], ['finder', '/finder', '/finder', true], ['finder-search', '/finder?mode=search&q=전기', '/finder?mode=search&q=전기'], ['finder-ai', '/finder?mode=ai', '/finder?mode=ai'], ['finder-result', '/finder?mode=ai&scenario=A', '/finder?mode=ai', false, scenarioA], ['challenge', `/challenges/${OFFERING}`, `/challenges/${OFFERING}`, true],
   ['join', '/challenges/word-2027-1/join', '/challenges/word-2027-1/join'], ['dashboard', '/dashboard/industrial-demo', '/dashboard/:e', true],
   ['clear', '/clear-management/industrial-demo', '/clear-management/:e'], ['clear-study', '/clear-management/industrial-demo/study', '/clear-management/:e/study'],
   ['clear-test', '/clear-management/industrial-demo/test', '/clear-management/:e/test'], ['clear-analysis', '/clear-management/industrial-demo/analysis', '/clear-management/:e/analysis'],
@@ -86,13 +98,14 @@ try {
     const fctx = await browser.newContext({ viewport: size }); const formal = await fctx.newPage();
     await formal.goto(`${WEB}/login`); await formal.fill('#email', EMAIL); await formal.fill('#pw', PASSWORD); await formal.keyboard.press('Enter');
     await formal.waitForTimeout(2500);
-    for (const [key, d, f, desk] of PAIRS) {
+    for (const [key, d, f, desk, act] of PAIRS) {
       if (only.length && !only.includes(key)) continue;
       if (vp === 'desk' && !desk) continue;
       const shot = (dir) => path.join(OUT, dir, `${key}-${vp}.png`);
       await demoGo(demo, d); await demo.screenshot({ path: shot('demo'), fullPage: true });
       let formalShot = null;
       const res = await formal.goto(WEB + f.replace(":e", enrollmentId), { waitUntil: "load" }).catch((err) => { console.log(`  이동 실패: ${err.message.split("\n")[0]}`); return null; });
+      if (res && res.status() < 400 && act) await formal.waitForTimeout(1500).then(() => act(formal)).catch((err) => console.log(`  조작 실패: ${err.message.split('\n')[0]}`));
       if (res && res.status() < 400) { await formal.waitForTimeout(2500); await formal.screenshot({ path: shot('formal'), fullPage: true }); formalShot = shot('formal'); }
       await sideBySide(browser, shot('demo'), formalShot, shot('side'), `${key} (${vp})`);
       console.log(`${key}-${vp}: ${formalShot ? '정식 있음' : '정식 화면 없음(404)'}`);

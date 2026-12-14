@@ -35,16 +35,33 @@ try {
   await page.getByText('3,500P').first().waitFor();
   step(1, '회원가입 + 로그인 상태 유지 + 가입축하 3,500P');
 
-  // 2. 관심 자격증 검색
-  await page.getByLabel('자격증 검색').fill('산업안전');
-  await page.getByRole('button', { name: '검색' }).click();
-  await page.getByRole('heading', { name: '산업안전기사' }).waitFor();
-  await page.getByRole('button', { name: '산업안전기사 관심 저장' }).click();
-  await page.getByRole('button', { name: '산업안전기사 관심 해제' }).waitFor();
-  await page.screenshot({ path: `${OUT}/02-finder.png` });
-  step(2, '자격증 검색 + 관심 저장');
+  // 2. 내 자격증 찾기 v3.0: 꿈 로드맵 → 직접 검색 → 취향 AI 추천 5단계 → TOP 5 → 관심 저장 + 결과 저장(선택)
+  await page.getByRole('button', { name: /카페 창업/ }).first().click();
+  await page.getByRole('heading', { name: '카페 창업 로드맵' }).waitFor();
+  await page.goto(`${WEB}/finder?mode=search&q=${encodeURIComponent('산업안전')}`);
+  await page.getByText('산업안전기사', { exact: true }).first().waitFor();
+  await page.goto(`${WEB}/finder?mode=ai`);
+  const next = () => page.getByRole('button', { name: '다음', exact: true }).click();
+  await page.getByRole('button', { name: 'ISTJ', exact: true }).click(); await next();
+  await page.getByRole('button', { name: '기술·기계', exact: true }).click(); await next();
+  await page.getByLabel('시·도').selectOption('경기'); await next();
+  await page.getByRole('button', { name: /^취업/ }).click(); await next();
+  await page.getByRole('button', { name: '추천 TOP 5 보기' }).click();
+  await page.getByRole('heading', { name: '나에게 맞는 자격증 TOP 5' }).waitFor();
+  await page.getByText('플릿 추천 적합도는 내부 매칭 점수이며 실제 합격률·직업 적성검사 결과가 아닙니다').waitFor();
+  await page.getByRole('button', { name: '산업안전기사 관심 자격증 추가' }).click();
+  await page.getByRole('button', { name: '산업안전기사 관심 자격증 해제' }).waitFor();
+  await page.screenshot({ path: `${OUT}/02-finder.png`, fullPage: true });
+  await page.getByRole('button', { name: '추천 결과 저장' }).click();
+  await page.getByText('저장했어요.').waitFor();
+  const runLog = sql(`SELECT input::text FROM "RecommendationRun" ORDER BY "createdAt" DESC LIMIT 1`);
+  if (runLog.includes('ISTJ') || runLog.includes('경기')) throw new Error('추천 로그에 개인 입력이 남음: ' + runLog);
+  if (sql(`SELECT count(*) FROM "SavedRecommendation"`) !== '1') throw new Error('추천 결과 저장 안 됨');
+  if (sql(`SELECT count(*) FROM "FavoriteCertification" WHERE "certId"='industrial-safety'`) !== '1') throw new Error('관심 자격증 저장 안 됨');
+  step(2, '내 자격증 찾기: 꿈 로드맵 · 직접 검색 · 취향 AI 추천 TOP 5 → 관심 저장 · 결과 저장(로그에 MBTI·지역 없음)');
 
-  // 3. 챌린지 선택
+  // 3. 챌린지 선택 (직접 검색 결과의 챌린지 보기)
+  await page.goto(`${WEB}/finder?mode=search&q=${encodeURIComponent('산업안전기사')}`);
   await page.getByRole('link', { name: /챌린지 보기/ }).first().click();
   await page.getByRole('heading', { level: 1, name: '산업안전기사', exact: true }).waitFor();
   await page.screenshot({ path: `${OUT}/03-challenge.png`, fullPage: true });
