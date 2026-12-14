@@ -6,7 +6,8 @@
 3. 이미 완료된 항목은 다시 만들지 않는다. 결정 사항은 `docs/decisions.md` 를 따른다.
 
 ## 저장소 구조
-- `index.html` — **데모 v2.9 원본 번들 (수정·삭제 금지)**. 시각 기준 자료. 태그 `demo-v2.9-stable`.
+- `index.html` — 데모 v2.9 원본 번들 (수정·삭제 금지, 과거 기준). 태그 `demo-v2.9-stable`.
+- `demo/v3.0/index.html` — **현재 시각·기능 기준 데모 v3.0** (plit.ai.kr, 수정 금지). 화면은 이 데모와 같게 만든다 (`docs/demo-parity-plan.md`). 비교: `apps/web/e2e/demo-parity.mjs`
 - `apps/api` — NestJS 11 + Prisma 6 + PostgreSQL 16 (모듈형 모놀리스)
 - `apps/web` — Next.js 15 App Router + Tailwind (데모 디자인 토큰)
 - `infra/terraform` — AWS IaC: `modules/plit-stack` + `envs/staging`(최소 구성) + `envs/production`(설계만). apply 는 승인 필요
