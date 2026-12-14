@@ -5,7 +5,7 @@ import { execSync } from 'child_process';
 import { mkdirSync, writeFileSync } from 'fs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-import { adminWithMfa } from './lib.mjs';
+import { adminWithMfa, joinFree, startPassPurchase } from './lib.mjs';
 
 const WEB = process.env.WEB || 'http://localhost:3000';
 const PGURL = process.env.PGURL || 'postgresql://plit:plit@localhost:5432/plit_dev';
@@ -46,12 +46,12 @@ try {
 
   // 3. 챌린지 선택
   await page.getByRole('link', { name: /챌린지 보기/ }).first().click();
-  await page.getByRole('heading', { name: '산업안전기사 챌린지' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: '산업안전기사', exact: true }).waitFor();
   await page.screenshot({ path: `${OUT}/03-challenge.png`, fullPage: true });
   step(3, '챌린지 상세');
 
   // 4~6. 유료 참여 → 테스트 결제 → 권한 자동 부여
-  await page.getByRole('button', { name: '부스터 패스 구매' }).click();
+  await startPassPurchase(page);
   await page.getByText('29,000원').first().waitFor();
   await page.screenshot({ path: `${OUT}/05-checkout.png` });
   await page.getByRole('button', { name: /테스트 결제$/ }).click();

@@ -48,6 +48,8 @@ describe('창업하기 (e2e)', () => {
     let p = (await http().get('/api/v1/me/startup-profile').set(u.auth).expect(200)).body;
     expect(p.suggestion).toMatchObject({ certId: 'nail', industry: 'NAIL', status: 'PREPARING' });
     expect(p.effectiveIndustry).toBe('NAIL');
+    expect((await http().get('/api/v1/startup/cert/nail').expect(200)).body).toMatchObject({ certId: 'nail', industry: 'NAIL', name: expect.any(String) }); // 챌린지 상세 카드(비회원 공개)
+    expect((await http().get('/api/v1/startup/cert/no-such-cert').expect(200)).body).toEqual({});
     expect(p.progress).toEqual({ done: 0, total: 6 });
     expect((await http().put('/api/v1/me/startup-profile').set(u.auth).send({ industry: 'PIZZA', sido: '경기', sigungu: '', stage: 'PREP', budget: '' }).expect(400)).body.code).toBe('INVALID_INDUSTRY');
     p = (await http().put('/api/v1/me/startup-profile').set(u.auth).send({ industry: null, sido: '경기', sigungu: '수원시', stage: 'PREP', budget: '3천만 원 미만' }).expect(200)).body;

@@ -136,8 +136,9 @@ try {
     }
     ok('F1b', '새로고침해도 로그인 유지 (재발급 쿠키 정상)');
 
-    await A.goto(`${WEB}/challenges/${ROOM}`);
-    await A.getByRole('button', { name: '무료로 참여' }).click();
+    await A.goto(`${WEB}/challenges/${ROOM}/join`);
+    await A.getByRole('button', { name: '0원으로 플릿런 참여하기' }).click();
+    await A.getByRole('link', { name: '챌린지 대시보드로' }).click();
     await A.waitForURL('**/dashboard/**');
     await A.getByRole('button', { name: '공부 시작' }).click();
     await A.getByRole('button', { name: '일시정지' }).waitFor();
@@ -147,7 +148,8 @@ try {
     ok('F2', '플릿런 참여 → 실제 1분 공부 기록 → Mission CLEAR·XP');
 
     await B.goto(`${WEB}/challenges/${ROOM}`);
-    await B.getByRole('button', { name: '부스터 패스 구매' }).click();
+    await B.getByRole('button', { name: '플릿 부스터 패스로 참여하기' }).first().click();
+    await B.getByRole('button', { name: /플릿 부스터 패스 구매하고 참여하기/ }).click();
     await B.getByRole('button', { name: /테스트 결제$/ }).click();
     await B.waitForURL('**/dashboard/**', { timeout: 30000 });
     await B.getByText('플릿 부스터 패스').first().waitFor();

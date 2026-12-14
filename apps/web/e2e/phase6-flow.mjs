@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import { mkdirSync } from 'fs';
-import { adminWithMfa } from './lib.mjs';
+import { adminWithMfa, joinFree, startPassPurchase } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -23,9 +23,7 @@ try {
   await u.getByLabel('전체 동의').check(); await u.getByRole('button', { name: '가입하기' }).click(); await u.waitForURL((x) => x.pathname === '/finder');
 
   // 1. 네일 챌린지 무료 참여 → 공부 기록 → 같은 회차 비교는 표본 부족으로 '집계 중'
-  await u.goto(`${WEB}/challenges/nail-2027-1`);
-  await u.getByRole('button', { name: '무료로 참여' }).click();
-  await u.waitForURL('**/dashboard/**');
+  await joinFree(u, WEB, 'nail-2027-1');
   const enr = u.url().split('/dashboard/')[1].split('?')[0];
   await u.getByRole('button', { name: '공부 시작' }).click();
   await u.getByRole('button', { name: '일시정지' }).waitFor();

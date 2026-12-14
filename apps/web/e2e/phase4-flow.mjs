@@ -1,7 +1,7 @@
 // Phase 4 브라우저 E2E: QUICK TEST · AI 학습전략/코칭(키 없음 → 기본 코칭) · 권한 · 스터디룸 실시간 채팅 · 커뮤니티 · 신고 처리
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
-import { adminWithMfa } from './lib.mjs';
+import { adminWithMfa, joinFree, startPassPurchase } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -25,7 +25,7 @@ try {
   const a = await newPage();
   await signup(a, `p4a${stamp}@test.plit`, '부스터A');
   await a.goto(`${WEB}/challenges/${ROOM}`);
-  await a.getByRole('button', { name: '부스터 패스 구매' }).click();
+  await startPassPurchase(a);
   await a.getByRole('button', { name: /테스트 결제$/ }).click();
   await a.waitForURL('**/dashboard/**');
   const enrA = a.url().split('/dashboard/')[1].split('?')[0];
@@ -57,9 +57,7 @@ try {
   // 4. B: 플릿런 참여 → 프리미엄 기능 서버 차단
   const b = await newPage();
   await signup(b, `p4b${stamp}@test.plit`, '런B');
-  await b.goto(`${WEB}/challenges/${ROOM}`);
-  await b.getByRole('button', { name: '무료로 참여' }).click();
-  await b.waitForURL('**/dashboard/**');
+  await joinFree(b, WEB, ROOM);
   const enrB = b.url().split('/dashboard/')[1].split('?')[0];
   await b.goto(`${WEB}/quiz/${enrB}`);
   await b.getByText('플릿 부스터 패스 전용 기능이에요.').waitFor();

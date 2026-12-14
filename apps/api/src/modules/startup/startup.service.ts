@@ -34,6 +34,14 @@ export class StartupService {
     };
   }
 
+  /** 챌린지 상세 '관련 창업 업종' 카드 — 운영자 지정값 우선, 없으면 기본 매핑 */
+  async certIndustry(certId: string) {
+    const o = await this.prisma.certIndustryMap.findUnique({ where: { certId } });
+    const m = o ? { industry: o.industry, reason: o.reason } : CERT_INDUSTRY_DEFAULT[certId];
+    if (!m) return null;
+    return { certId, industry: m.industry, name: INDUSTRIES.find((i) => i.code === m.industry)?.name ?? m.industry, reason: m.reason };
+  }
+
   private async mapOverrides() {
     return Object.fromEntries((await this.prisma.certIndustryMap.findMany()).map((m) => [m.certId, { industry: m.industry, reason: m.reason }]));
   }

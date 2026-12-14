@@ -50,6 +50,7 @@ export class StartupController {
   constructor(private readonly svc: StartupService, private readonly config: ConfigService) {}
 
   @Public() @Get('startup/meta') meta() { return this.svc.meta(); }
+  @Public() @Get('startup/cert/:certId') certIndustry(@Param('certId') certId: string) { return this.svc.certIndustry(certId); }
   @Public() @Get('startup/programs') list(@Query() q: Q, @CurrentUser() u?: AuthUser) { return this.svc.programs(u?.id, q); }
   @Public() @Get('startup/programs/:id') one(@Param('id') id: string, @CurrentUser() u?: AuthUser) { return this.svc.program(id, u?.id); }
   @ApiBearerAuth() @Put('startup/programs/:id/save') save(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.setSaved(u.id, id, true); }

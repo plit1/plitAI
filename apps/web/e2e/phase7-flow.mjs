@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import { mkdirSync } from 'fs';
-import { adminWithMfa } from './lib.mjs';
+import { adminWithMfa, joinFree, startPassPurchase } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -22,9 +22,7 @@ async function signup(page, email, nick, url = `${WEB}/signup`) {
   await page.getByLabel('전체 동의').check(); await page.getByRole('button', { name: '가입하기' }).click(); await page.waitForURL((u) => u.pathname === '/finder');
 }
 async function joinAndStudy(page, email) {
-  await page.goto(`${WEB}/challenges/industrial-safety-2027-1`);
-  await page.getByRole('button', { name: '무료로 참여' }).click();
-  await page.waitForURL('**/dashboard/**');
+  await joinFree(page, WEB, 'industrial-safety-2027-1');
   const enr = page.url().split('/dashboard/')[1].split('?')[0];
   await page.getByRole('button', { name: '공부 시작' }).click();
   await page.getByRole('button', { name: '일시정지' }).waitFor();

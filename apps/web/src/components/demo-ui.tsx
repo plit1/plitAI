@@ -23,8 +23,8 @@ const BTN = 'inline-flex items-center justify-center gap-2 rounded-xl font-semib
 export function Button({ variant = 'primary', size = 'md', className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
   return <button type="button" className={cx(BTN, 'disabled:cursor-not-allowed', SIZE[size], VARIANT[variant], className)} {...rest}>{children}</button>;
 }
-export function ButtonLink({ href, variant = 'primary', size = 'md', className, children }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode }) {
-  return <Link href={href} className={cx(BTN, SIZE[size], VARIANT[variant], className)}>{children}</Link>;
+export function ButtonLink({ href, variant = 'primary', size = 'md', className, children, prefetch }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode; prefetch?: boolean }) {
+  return <Link href={href} prefetch={prefetch} className={cx(BTN, SIZE[size], VARIANT[variant], className)}>{children}</Link>;
 }
 
 const TAG = { cobalt: 'bg-cobalt-tint text-cobalt', clear: 'bg-clear text-night', risk: 'bg-risk-tint text-risk', gold: 'bg-gold-tint text-gold', mute: 'bg-ink/5 text-ink-soft', dark: 'bg-night text-white' };
@@ -77,3 +77,31 @@ export const CATEGORIES = [
   { id: 'all', label: '전체' }, { id: 'care', label: '돌봄·건강' }, { id: 'beauty', label: '뷰티' }, { id: 'food', label: '카페·푸드' }, { id: 'life', label: '라이프' },
   { id: 'office', label: '사무·IT' }, { id: 'edu', label: '교육' }, { id: 'biz', label: '비즈니스' }, { id: 'lang', label: '어학' },
 ];
+
+/** 화면 제목 (데모 st) */
+export function PageHead({ title, desc, back, right }: { title: ReactNode; desc?: ReactNode; back?: { href: string; label: string }; right?: ReactNode }) {
+  return (
+    <div className="mb-6">
+      {back && <Link href={back.href} className="mb-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-ink-soft hover:text-ink">‹ {back.label}</Link>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          {title && <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>}
+          {desc && <p className="mt-2 text-[15px] text-ink-soft">{desc}</p>}
+        </div>
+        {right}
+      </div>
+    </div>
+  );
+}
+/** 본문 소제목 (데모 Li) */
+export const SectionTitle = ({ children }: { children: ReactNode }) => <h3 className="mb-4 mt-10 text-lg font-bold first:mt-0">{children}</h3>;
+/** 큰 숫자 (데모 de) */
+export function Num({ value, unit, className, unitClass }: { value: ReactNode; unit?: string; className?: string; unitClass?: string }) {
+  return <span className={cx('num font-extrabold leading-none', className)}>{value}{unit && <span className={cx('ml-0.5 font-sans font-bold', unitClass ?? 'text-[0.45em]')}>{unit}</span>}</span>;
+}
+/** 데모 La — 12월 19일 (금) */
+export const dateLabel = (iso: string | Date) => { const t = new Date(iso); const k = new Date(t.getTime() + 9 * 3600000); return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일 (${'일월화수목금토'[k.getUTCDay()]})`; };
+export const addDays = (iso: string, n: number) => new Date(new Date(iso).getTime() + n * 86400000).toISOString();
+export const won = (n: number) => (n === 0 ? '0원' : `${n.toLocaleString('ko-KR')}원`);
+/** 데모 bpFmt — 2026.10.18 (KST) */
+export const dotDate = (iso: string | Date) => { const k = new Date(new Date(iso).getTime() + 9 * 3600000); return `${k.getUTCFullYear()}.${String(k.getUTCMonth() + 1).padStart(2, '0')}.${String(k.getUTCDate()).padStart(2, '0')}`; };

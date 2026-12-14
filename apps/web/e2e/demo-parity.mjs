@@ -22,7 +22,7 @@ const EMAIL = 'parity@example.com', PASSWORD = 'Parity1234';
 // [키, 데모 경로, 정식 경로(:e = 비교 회원 참여 ID), 데스크톱도 캡처]
 export const PAIRS = [
   ['home', '/', '/', true], ['finder', '/finder', '/finder', true], ['challenge', `/challenges/${OFFERING}`, `/challenges/${OFFERING}`, true],
-  ['join', `/challenges/${OFFERING}/join`, `/challenges/${OFFERING}/join`], ['dashboard', '/dashboard/industrial-demo', '/dashboard/:e', true],
+  ['join', '/challenges/word-2027-1/join', '/challenges/word-2027-1/join'], ['dashboard', '/dashboard/industrial-demo', '/dashboard/:e', true],
   ['clear', '/clear-management/industrial-demo', '/clear-management/:e'], ['clear-study', '/clear-management/industrial-demo/study', '/clear-management/:e/study'],
   ['clear-test', '/clear-management/industrial-demo/test', '/clear-management/:e/test'], ['clear-analysis', '/clear-management/industrial-demo/analysis', '/clear-management/:e/analysis'],
   ['clear-strategy', '/clear-management/industrial-demo/strategy', '/clear-management/:e/strategy'], ['clear-exam', '/clear-management/industrial-demo/exam-info', '/clear-management/:e/exam-info'],

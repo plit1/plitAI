@@ -29,3 +29,18 @@ export async function adminWithMfa(page, web, email = 'admin@plit.local', passwo
   await page.waitForURL((u) => u.pathname === '/admin');
   return secret;
 }
+
+/** 플릿런 무료 참여: 참여하기 화면 → 0원 참여 → 참여 완료 → 대시보드 (데모 v3.0 흐름) */
+export async function joinFree(page, web, offeringId) {
+  await page.goto(`${web}/challenges/${offeringId}/join`);
+  await page.getByRole('button', { name: '0원으로 플릿런 참여하기' }).click();
+  await page.getByRole('heading', { name: '챌린지 참여 완료' }).waitFor();
+  await page.getByRole('link', { name: '챌린지 대시보드로' }).click();
+  await page.waitForURL('**/dashboard/**');
+}
+/** 부스터 패스 구매 시작: 챌린지 상세 → 부스터 패스로 참여하기 → 참여하기 화면 → 결제 화면 */
+export async function startPassPurchase(page) {
+  await page.getByRole('button', { name: '플릿 부스터 패스로 참여하기' }).first().click();
+  await page.getByRole('button', { name: /플릿 부스터 패스 구매하고 참여하기/ }).click();
+  await page.waitForURL('**/checkout/**');
+}
