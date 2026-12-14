@@ -189,7 +189,7 @@ describe('MODULE 05/07/08 학습·합격 인증·포인트 원장 (e2e)', () => 
       expect(b.body.duplicate).toBe(true);
       expect(await prisma.adminAuditLog.count({ where: { action: 'POINT_ADJUST', targetId: u.id } })).toBe(1);
       const me = await http().get('/api/v1/me/points').set(u.auth).expect(200);
-      expect(me.body.balance).toBe(5000);
+      expect(me.body).toMatchObject({ balance: 5000, earned: 5000, used: 0 }); // 원장 합계 기준 적립·사용 누계
     });
   });
 });

@@ -11,7 +11,8 @@ export class PointsController {
 
   @Get()
   async summary(@CurrentUser() user: AuthUser) {
-    return { balance: await this.points.balance(user.id) };
+    const [balance, t] = await Promise.all([this.points.balance(user.id), this.points.totals(user.id)]);
+    return { balance, ...t };
   }
 
   @Get('expiring')

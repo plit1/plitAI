@@ -2,7 +2,7 @@ import { Global, Injectable, Module } from '@nestjs/common';
 import { Tx } from '../../common/prisma.service';
 import { stageForXp } from './gx.rules';
 
-export interface XpEvent { eventKey: string; sourceType: 'study' | 'test' | 'streak' | 'clear' | 'weekly'; sourceId: string; deltaXp: number }
+export interface XpEvent { eventKey: string; sourceType: 'study' | 'test' | 'streak' | 'clear' | 'weekly' | 'ai' | 'mission'; sourceId: string; deltaXp: number }
 
 /**
  * XP 원장 단일 진입점 (경제적 가치 없음 — 포인트와 분리).

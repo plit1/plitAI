@@ -17,7 +17,7 @@ function Success() {
     const offering = sp.get('offering'), orderId = sp.get('orderId'), paymentKey = sp.get('paymentKey'), amount = Number(sp.get('amount'));
     if (!offering || !orderId || !paymentKey || !Number.isInteger(amount)) { setErr('결제 정보가 올바르지 않아요.'); return; }
     done.current = true; // 새로고침·이중 렌더에도 승인 요청은 1회 (서버도 멱등)
-    confirmAndEnroll(offering, orderId, paymentKey, amount).then(async (next) => { await reload(); router.replace(next); })
+    confirmAndEnroll(offering, orderId, paymentKey, amount, sp.get('next')).then(async (next) => { await reload(); router.replace(next); })
       .catch((e) => setErr(e instanceof ApiError ? e.message : '결제를 확인하지 못했어요. 결제 내역을 확인해주세요.'));
   }, [ready, me, sp, reload, router]);
   if (err) return <div role="alert" className="card mx-auto max-w-md space-y-3 p-6"><h1 className="text-lg font-black">결제 확인 실패</h1><p className="text-sm text-risk">{err}</p><Link className="btn-ghost border border-ink-line" href="/my">내 챌린지로</Link></div>;

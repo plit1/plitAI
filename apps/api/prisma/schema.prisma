@@ -1268,3 +1268,22 @@ model SavedRecommendation {
 
   @@index([userId, createdAt])
 }
+
+// ───────────────────────── AI 부스터 분석 (데모 v3.0 BpAiPage) ─────────────────────────
+
+/// AI 부스터 분석 기록 (본인 추세용). 참여 전 입력값은 회차 집계에 넣지 않는다. 탈퇴 시 파기
+model AiAnalysis {
+  id           String   @id @default(cuid())
+  userId       String
+  offeringId   String
+  enrollmentId String?
+  input        Json // { hours, progress, answers[5] }
+  testScore    Int // 가벼운 테스트(자가 점검) 0~100
+  dailyMin     Int // 분석에 쓴 일평균 학습 분
+  value        Int? // PLIT 도전 지표(추정). 계산 불가면 null
+  basis        String
+  index        Json // { version, engine, weights, components, explanation }
+  createdAt    DateTime @default(now())
+
+  @@index([userId, offeringId, createdAt])
+}

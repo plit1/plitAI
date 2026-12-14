@@ -119,6 +119,15 @@ export class PointsService implements OnModuleInit, OnModuleDestroy {
     return acc?.balance ?? 0;
   }
 
+  /** 원장 합계 기준 적립·사용 누계 (데모 포인트 내역 상단 카드) */
+  async totals(userId: string) {
+    const [earn, spend] = await Promise.all([
+      this.prisma.pointLedgerEntry.aggregate({ where: { userId, amount: { gt: 0 } }, _sum: { amount: true } }),
+      this.prisma.pointLedgerEntry.aggregate({ where: { userId, amount: { lt: 0 } }, _sum: { amount: true } }),
+    ]);
+    return { earned: earn._sum.amount ?? 0, used: -(spend._sum.amount ?? 0) };
+  }
+
   async history(userId: string, cursor?: string, take = 30) {
     const rows = await this.prisma.pointLedgerEntry.findMany({
       where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: take + 1,

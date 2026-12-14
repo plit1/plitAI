@@ -86,6 +86,7 @@ export function ResultCard({ i, row, runId, fav, onFav }: { i: number; row: TopI
           : <span className="af-btn is-off" aria-disabled="true" title="창업 연계 업종이 지정되지 않은 자격증이에요">창업 연계 없음</span>}
         {fav !== null && <button type="button" className={cx('af-fav', fav && 'is-on')} aria-pressed={fav} aria-label={fav ? `${row.name} 관심 자격증 해제` : `${row.name} 관심 자격증 추가`} onClick={onFav}>{fav ? '♥' : '♡'}</button>}
       </div>
+      {off && <Link href={`/ai?session=${off.id}`} className="af-link af-small">AI 부스터로 이 자격증 준비하기 ›</Link>}
       {open && <CertDetail rec={row} />}
     </li>
   );

@@ -123,7 +123,7 @@ try {
 
   // 12~13. 보상 포인트 + 이력
   await page.goto(`${WEB}/my/points`);
-  await page.locator('p.card', { hasText: '잔액 23,500P' }).waitFor();
+  await page.locator('section.bg-night', { hasText: '23,500' }).waitFor(); // 보유 포인트 (원장 합계)
   await page.getByText(/산업안전기사 .*합격 승인/).waitFor();
   await page.screenshot({ path: `${OUT}/13-points.png`, fullPage: true });
   const audit = sql(`SELECT count(*) FROM "AdminAuditLog" WHERE action='VERIFICATION_APPROVE'`);

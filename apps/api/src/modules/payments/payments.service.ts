@@ -239,10 +239,10 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async myOrders(userId: string) {
-    return this.prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { orderNo: true, productName: true, amount: true, status: true, approvedAt: true, refundedAmount: true, createdAt: true, pass: { select: { id: true, status: true, expiresAt: true } } } });
+    return this.prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { orderNo: true, productName: true, offeringId: true, amount: true, method: true, status: true, approvedAt: true, refundedAmount: true, refundedAt: true, createdAt: true, pass: { select: { id: true, status: true, expiresAt: true } } } });
   }
 
   async myPasses(userId: string) {
-    return this.prisma.boosterPass.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, include: { offering: { include: { cert: { select: { name: true } } } } } });
+    return this.prisma.boosterPass.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, include: { offering: { include: { cert: { select: { name: true, field: true } } } } } });
   }
 }

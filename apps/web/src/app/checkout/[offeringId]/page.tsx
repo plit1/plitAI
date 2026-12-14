@@ -1,5 +1,5 @@
 'use client';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, won } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -18,15 +18,16 @@ type Widgets = Awaited<ReturnType<Awaited<ReturnType<typeof import('@tosspayment
 export default function CheckoutPage() {
   const { offeringId } = useParams<{ offeringId: string }>();
   const router = useRouter(); const { me, ready, reload } = useAuth();
+  const nextParam = useSearchParams().get('next') === 'pass' ? 'pass' : null;
   const [order, setOrder] = useState<Checkout | null>(null);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const widgets = useRef<Widgets | null>(null); const [widgetReady, setWidgetReady] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
-    if (!me) { router.replace(`/login?next=/checkout/${offeringId}`); return; }
+    if (!me) { router.replace(`/login?next=${encodeURIComponent(`/checkout/${offeringId}${nextParam ? '?next=pass' : ''}`)}`); return; }
     api<Checkout>('/payments/orders', { method: 'POST', json: { offeringId } }).then(setOrder).catch((e) => setError(e instanceof ApiError ? e.message : '주문을 만들지 못했어요.'));
-  }, [ready, me, offeringId, router]);
+  }, [ready, me, offeringId, router, nextParam]);
 
   useEffect(() => {
     if (order?.provider !== 'TOSS' || !order.clientKey || widgets.current) return;
@@ -48,7 +49,7 @@ export default function CheckoutPage() {
     if (!order || !widgets.current) return;
     setError(null);
     try {
-      const q = `offering=${encodeURIComponent(offeringId)}`;
+      const q = `offering=${encodeURIComponent(offeringId)}${nextParam ? '&next=pass' : ''}`;
       await widgets.current.requestPayment({
         orderId: order.orderNo, orderName: order.orderName,
         successUrl: `${window.location.origin}/checkout/success?${q}`, failUrl: `${window.location.origin}/checkout/fail?${q}`,
@@ -59,7 +60,7 @@ export default function CheckoutPage() {
   const payMock = async (outcome: 'ok' | 'fail') => {
     if (!order) return;
     setBusy(true); setError(null);
-    try { const next = await confirmAndEnroll(offeringId, order.orderNo, `mock_${outcome}_${order.orderNo}`, order.amount); await reload(); router.push(next); }
+    try { const next = await confirmAndEnroll(offeringId, order.orderNo, `mock_${outcome}_${order.orderNo}`, order.amount, nextParam); await reload(); router.push(next); }
     catch (e) { setError(e instanceof ApiError ? e.message : '결제를 완료하지 못했어요.'); } finally { setBusy(false); }
   };
 

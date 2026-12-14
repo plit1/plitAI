@@ -51,13 +51,32 @@ try {
   await u.getByRole('link', { name: '다시 결제하기' }).waitFor();
   step(4, 'failUrl → 사유 안내·다시 결제 링크');
 
-  // 5. 결제 내역 → 환불
-  await u.goto(`${WEB}/my/orders`);
+  // 4b. AI 부스터 분석 (이용권 보유 회차): 자가 점검 5문항 → 서버 계산 지표 · 부스터 미션 XP
+  await u.goto(`${WEB}/ai?session=${ROOM}`);
+  await u.getByText(/플릿 부스터 패스 · \d{4}\.\d{2}\.\d{2}까지/).waitFor();
+  await u.getByLabel('주간 학습시간').fill('7');
+  await u.getByLabel('진도율').fill('30');
+  for (const g of await u.locator('.bp-quiz [role=radiogroup]').all()) await g.getByRole('radio', { name: '대체로' }).click();
+  await u.getByRole('button', { name: 'AI 분석하기' }).click();
+  await u.locator('.bp-result .bp-big').waitFor();
+  await u.getByText('plit-challenge-index-1.0', { exact: false }).first().waitFor();
+  await u.getByRole('button', { name: /완료 \+25XP/ }).first().click();
+  await u.getByText(/미션 완료/).waitFor();
+  if (sql(`SELECT count(*) FROM "AiAnalysis" WHERE "userId"='${userId}'`) !== '1') throw new Error('AI 분석 기록 없음');
+  if (sql(`SELECT count(*) FROM "XpLedgerEntry" WHERE "userId"='${userId}' AND "sourceType" IN ('ai','mission')`) !== '2') throw new Error('AI·미션 XP 원장 누락');
+  await u.screenshot({ path: `${OUT}/p5-ai.png`, fullPage: true });
+  await u.goto(`${WEB}/my`);
+  await u.getByText('이용 중 1개').waitFor();
+  step('4b', 'AI 부스터 분석(서버 계산·추정 지표) · 부스터 미션 XP · MY 이용권 카드');
+
+  // 5. MY › 플릿 부스터 패스 → 환불
+  await u.goto(`${WEB}/my/passes`);
   await u.getByRole('button', { name: '환불 요청' }).click();
-  await u.getByText('환불을 완료했어요.').waitFor();
-  await u.getByText('환불 완료').waitFor();
+  await u.getByText(/환불을 완료했어요/).waitFor();
+  await u.getByText('환불 완료').first().waitFor();
   if (sql(`SELECT plan FROM "Enrollment" WHERE "userId"='${userId}'`) !== 'FREE') throw new Error('환불 후 플릿런 전환 안 됨');
-  step(5, '결제 내역에서 환불 → 패스 회수·플릿런 전환');
+  step(5, 'MY › 플릿 부스터 패스에서 환불 → 패스 회수·플릿런 전환');
+
 
   // 6. 포인트 만료 예정
   sql(`UPDATE "PointLedgerEntry" SET "expiresAt" = now() + interval '10 days' WHERE "userId"='${userId}' AND amount > 0`);
@@ -95,6 +114,20 @@ try {
   if (!/합계,1,29000,1,29000,0,0,0/.test(csv)) throw new Error('CSV 합계 불일치: ' + csv.slice(-80));
   await adm.screenshot({ path: `${OUT}/p5-settlement.png`, fullPage: true });
   step(8, '정산: 테스트 결제 기본 제외 → 포함 시 결제 1·환불 1·순매출 0, CSV 합계 일치');
+  // 9. AI 부스터 패스 상품 화면 → 동의 → 기존 결제 화면(next=pass) → 이용권만 발급 (챌린지 자동 참여 없음)
+  const other = sql(`SELECT id FROM "ChallengeOffering" WHERE status='open' AND hidden=false AND id<>'${ROOM}' ORDER BY "examDate" LIMIT 1`);
+  await u.goto(`${WEB}/ai/pass/${other}`);
+  await u.getByRole('button', { name: '29,000원 결제하기' }).click();
+  await u.getByText('상품 안내와 환불 정책에 동의해주세요.').waitFor();
+  await u.getByLabel(/환불 정책을 확인했어요/).check();
+  await u.getByRole('button', { name: '29,000원 결제하기' }).click();
+  await u.waitForURL((x) => x.pathname === `/checkout/${other}` && x.search.includes('next=pass'));
+  await u.getByRole('button', { name: '29,000원 테스트 결제' }).click();
+  await u.waitForURL((x) => x.pathname === `/ai/pass/${other}`);
+  await u.getByText('결제 승인 → 서버 확인 → 이용권 발급 완료').waitFor();
+  if (sql(`SELECT count(*) FROM "BoosterPass" WHERE "userId"='${userId}' AND "offeringId"='${other}' AND status='ACTIVE'`) !== '1') throw new Error('이용권 미발급');
+  if (sql(`SELECT count(*) FROM "Enrollment" WHERE "userId"='${userId}' AND "offeringId"='${other}'`) !== '0') throw new Error('패스 구매만 했는데 참여가 생김');
+  step(9, `패스 상품 화면 → 결제(next=pass) → 이용권만 발급 (${other})`);
   console.log('PHASE5 FLOW PASSED');
 } catch (e) {
   console.error('PHASE5 FLOW FAILED:', e.message.split('\n')[0]); process.exitCode = 1;
