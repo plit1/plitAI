@@ -278,6 +278,8 @@ model Enrollment {
   record       StudyRecord?
   verification PassVerification?
   planHistory  EnrollmentPlanChange[]
+  examRegs     ExamRegistration[]
+  indexHistory IndexSnapshot[]
 
   @@unique([userId, offeringId]) // 동일 회차 중복 참여 금지
   @@index([offeringId, plan])
@@ -1167,4 +1169,46 @@ model AdRevenueEntry {
   createdAt   DateTime @default(now())
 
   @@index([campaignId, createdAt])
+}
+
+// ── 나의 시험정보 (데모 v3.0 ExInfo) — 단계별 수험번호. 번호는 AES-256-GCM 암호문만 저장, 화면은 마스킹 ──
+enum ExamYn {
+  UNKNOWN
+  YES
+  NO
+}
+
+model ExamRegistration {
+  id             String   @id @default(cuid())
+  userId         String
+  enrollmentId   String
+  stage          String // WRITTEN | PRACTICAL | FIRST | SECOND | MAIN
+  examNoEnc      String // sealPii('exam-no') 결과
+  examNoMasked   String // 앞 2자리 + • + 뒤 2자리
+  applied        ExamYn   @default(UNKNOWN)
+  ticket         ExamYn   @default(UNKNOWN)
+  consentVersion String
+  consentAt      DateTime
+  history        Json // [{at, action, note}] — 번호 자체는 기록하지 않음
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+
+  @@unique([enrollmentId, stage])
+  @@index([userId])
+}
+
+// PLIT 도전 지표(추정) 변화 기록 — 공부 완료·실력 점검 때 추가만 (append-only, 데모 history)
+model IndexSnapshot {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  value        Int? // 계산 불가면 null
+  trigger      String // STUDY | QUIZ
+  version      String
+  createdAt    DateTime @default(now())
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@index([enrollmentId, createdAt])
 }

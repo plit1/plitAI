@@ -77,14 +77,23 @@ try {
 
   // 10. 시험 응시 후 합격 인증 (시험일 경과를 DB 로 재현)
   sql(`UPDATE "ChallengeOffering" SET "examDate" = now() - interval '1 day' WHERE id = (SELECT "offeringId" FROM "Enrollment" WHERE id='${enrollmentId}')`);
+  // 나의 시험정보: 실기 수험번호 등록(동의 필수·마스킹) → 합격 인증에서 불러오기
+  await page.goto(`${WEB}/clear-management/${enrollmentId}/exam-info`);
+  await page.getByLabel('수험번호 *').nth(1).fill('2027-1234-5678');
+  await page.getByText('수험번호 수집·이용 안내를 확인했고 동의해요 (필수)').nth(1).click();
+  await page.getByRole('button', { name: '등록하기' }).nth(1).click();
+  await page.getByText('20••••••••••78').first().waitFor();
+  const enc = sql(`SELECT "examNoEnc" FROM "ExamRegistration" WHERE "enrollmentId"='${enrollmentId}'`);
+  if (!enc.startsWith('p1:') || enc.includes('1234')) throw new Error('수험번호가 암호화되지 않음');
   await page.goto(`${WEB}/verify/${enrollmentId}`);
-  await page.getByLabel('수험번호').fill('2027-1234-5678');
+  await page.getByRole('button', { name: '등록한 번호 불러오기' }).click();
+  await page.waitForFunction(() => document.querySelector('#no')?.value === '2027-1234-5678', null, { timeout: 10000 }).catch(() => { throw new Error('등록한 수험번호 불러오기 실패'); });
   const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
   writeFileSync('/tmp/plit-e2e-pass.png', png);
   await page.getByLabel(/성적 확인서/).setInputFiles('/tmp/plit-e2e-pass.png');
   await page.getByRole('button', { name: '결과 제출' }).click();
   await page.getByText('결과를 제출했어요').waitFor();
-  step(10, '합격 증빙 업로드 + 제출');
+  step(10, '시험정보 수험번호 암호화 등록 → 합격 증빙 업로드 + 제출');
 
   // 11. 관리자 승인 (별도 브라우저 컨텍스트)
   const admin = await (await browser.newContext()).newPage();

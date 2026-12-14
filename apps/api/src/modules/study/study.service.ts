@@ -107,7 +107,42 @@ export class StudyService {
     // 내 기록이 바로 회차 비교에 보이도록 해당 회차 캐시를 비운다
     const e = await this.prisma.enrollment.findUnique({ where: { id: s.enrollmentId }, select: { offeringId: true } });
     if (e) this.invalidateCohort(e.offeringId);
+    await this.recordIndex(s.enrollmentId, 'STUDY');
     return result;
+  }
+
+  /** 지표 변화 기록 (공부 완료·실력 점검 직후, append-only) */
+  async recordIndex(enrollmentId: string, trigger: 'STUDY' | 'QUIZ') {
+    const idx = this.indexFor(await this.snapshot(enrollmentId));
+    await this.prisma.indexSnapshot.create({ data: { enrollmentId, value: idx.value, trigger, version: idx.version } });
+  }
+
+  /** 지표 상세 (데모 Zue): 구성요소·변화 기록 + 부스터는 참가자 비교·시뮬레이션 허용 여부 */
+  async indexDetail(userId: string, enrollmentId: string) {
+    const { plan } = await this.entitlements.require(userId, enrollmentId, 'BASIC_PROBABILITY');
+    const snap = await this.snapshot(enrollmentId);
+    const index = this.indexFor(snap);
+    const rows = await this.prisma.indexSnapshot.findMany({ where: { enrollmentId }, orderBy: { createdAt: 'desc' }, take: 60, select: { value: true, createdAt: true } });
+    const byDay = new Map<string, number | null>();
+    for (const r of rows) { const d = kstDate(r.createdAt); if (!byDay.has(d)) byDay.set(d, r.value); } // 날짜별 마지막 값
+    const history = [...byDay.entries()].slice(0, 10).reverse().map(([date, value]) => ({ date, label: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`, value }));
+    const premium = plan === 'PREMIUM';
+    const comparison = premium ? await this.competition(snap.offering.id, userId) : null;
+    return {
+      plan, daysLeft: snap.daysLeft, index,
+      record: { progress: snap.rec.progress, accuracy: snap.rec.accuracy, expectedScore: snap.rec.expectedScore, streak: snap.rec.streak, avg7: snap.w.avg7 == null ? null : Math.round(snap.w.avg7) },
+      history, comparison: comparison && { sample: comparison.sample, fullSample: comparison.fullSample, minSample: comparison.minSample, groupAvg7: comparison.groupAvg7, myAvg7: comparison.myAvg7, wdl: comparison.wdl, topPct: comparison.ranks?.recent7?.topPct ?? null, note: comparison.note },
+    };
+  }
+
+  /** 시뮬레이션 (부스터): 진도·정답률만 올려 같은 공식으로 재계산. 학습시간·남은 기간은 현재 기록 그대로 */
+  async simulateIndex(userId: string, enrollmentId: string, addProgress: number, addAccuracy: number) {
+    await this.entitlements.require(userId, enrollmentId, 'DETAILED_RANKING');
+    const snap = await this.snapshot(enrollmentId);
+    const p = Math.min(100, Math.floor(snap.rec.progress) + addProgress);
+    const q = snap.rec.accuracy == null && addAccuracy === 0 ? null : Math.min(100, (snap.rec.accuracy ?? 0) + addAccuracy);
+    const idx = challengeIndex({ avg7: snap.w.avg7, trendPct: snap.w.trendPct, quizScore: q, quizSource: 'QUICK TEST', progress: p, daysLeft: snap.daysLeft, remainingMin: Math.max(0, INDEX_DEFAULTS.requiredTotalMin - snap.rec.totalMin) });
+    return { progress: p, accuracy: q, value: idx.value, current: this.indexFor(snap).value };
   }
 
   async active(userId: string) {
@@ -208,7 +243,7 @@ export class StudyService {
     const verification = await this.prisma.passVerification.findUnique({ where: { enrollmentId }, select: { status: true } });
     return {
       enrollmentId, offeringId: offering.id, plan, cert: { id: offering.cert.id, name: offering.cert.name, field: offering.cert.field }, round: offering.round, examDate: offering.examDate, daysLeft,
-      verification: verification?.status ?? null, recommendedProgress, weekRequiredMin: INDEX_DEFAULTS.weekRequiredMin, requiredTotalMin: INDEX_DEFAULTS.requiredTotalMin,
+      verification: verification?.status ?? null, reward: enrollment.rewardSnapshot, recommendedProgress, weekRequiredMin: INDEX_DEFAULTS.weekRequiredMin, requiredTotalMin: INDEX_DEFAULTS.requiredTotalMin,
       record: { progress: rec.progress, totalMin: rec.totalMin, todayMin: w.todayMin, weekMin: w.weekMin, streak: rec.streak, lastStudyDate: rec.lastStudyDate, accuracy: rec.accuracy, expectedScore: rec.expectedScore, subjects: rec.subjects, missions: rec.missions, clearModeStarted: rec.clearModeStarted, appliedPlan: rec.appliedPlan },
       recommendedDailyMin: (rec.appliedPlan as { recommended?: number } | null)?.recommended ?? INDEX_DEFAULTS.targetDailyMin,
       index, comparison, openSession: open ? this.view(open) : null,

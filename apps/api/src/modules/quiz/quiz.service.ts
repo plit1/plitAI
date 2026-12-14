@@ -81,6 +81,7 @@ export class QuizService {
       await tx.studyRecord.update({ where: { id: before.rec.id }, data: { accuracy: g.accuracy, expectedScore: g.expectedScore, subjects: g.subjects as unknown as Prisma.InputJsonValue, missions: missions as unknown as Prisma.InputJsonValue } });
       await this.xp.award(tx, userId, [{ eventKey: `test:${a.id}`, sourceType: 'test', sourceId: a.id, deltaXp: TEST_XP }]);
     });
+    await this.study.recordIndex(a.enrollmentId, 'QUIZ');
     return this.view(a.id, userId);
   }
 

@@ -11,7 +11,7 @@ export interface Dash {
   enrollmentId: string; offeringId: string;
   plan: 'FREE' | 'PREMIUM'; cert: { id: string; name: string; field: string }; round: string; examDate: string; daysLeft: number;
   verification: 'REVIEWING' | 'NEEDS_FIX' | 'APPROVED' | 'FAILED' | 'REJECTED' | null;
-  recommendedProgress: number; weekRequiredMin: number; requiredTotalMin: number; recommendedDailyMin: number;
+  reward: number; recommendedProgress: number; weekRequiredMin: number; requiredTotalMin: number; recommendedDailyMin: number;
   record: {
     progress: number; totalMin: number; todayMin: number; weekMin: number; streak: number; lastStudyDate: string | null;
     accuracy: number | null; expectedScore: number | null; clearModeStarted: boolean;

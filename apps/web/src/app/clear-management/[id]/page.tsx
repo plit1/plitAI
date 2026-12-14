@@ -11,7 +11,8 @@ import { api, ApiError } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { toast } from '@/lib/toast';
 import { ErrorBox, Spinner } from '@/components/ui';
-import { Button, ButtonLink, Num, PageHead, cx, dateLabel, minText } from '@/components/demo-ui';
+import { Button, ButtonLink, Num, PageHead, cx, minText } from '@/components/demo-ui';
+import { ExamInfoCard } from '@/components/exam-info';
 import { Bar, RecordHead, isClearMode, todayPct, type Dash } from '@/components/record';
 
 interface Strategy {
@@ -83,6 +84,7 @@ export default function ClearManagement() {
       </div>
       <ul className="mt-3 space-y-1 text-sm text-ink-soft">{d.index.explanation.slice(0, 3).map((x) => <li key={x}>· {x}</li>)}</ul>
       <p className="mt-3 text-xs leading-relaxed text-ink-mute">{d.index.disclaimer}</p>
+      <div className="mt-auto pt-5"><ButtonLink href={`/clear-management/${id}/analysis`} size="lg" variant="outline" className="w-full">상세 분석 보기</ButtonLink></div>
     </Cat>
   );
 
@@ -91,13 +93,7 @@ export default function ClearManagement() {
       <PageHead title="CLEAR 관리" desc={premium ? '오늘의 학습부터 PLIT 도전 지표까지 한 번에 관리하세요.' : '플릿런 챌린지는 오늘 공부와 PLIT 도전 지표 2가지를 관리해요.'} back={{ href: `/dashboard/${id}`, label: '챌린지 대시보드' }} />
       <RecordHead d={d} className="-mt-2 mb-6" />
 
-      <section className="mb-4 rounded-3xl bg-surface p-6" aria-labelledby="ex-title">
-        <h2 id="ex-title" className="text-lg font-bold">나의 시험정보</h2>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-ink-mute">회차</dt><dd>{d.cert.name} {d.round}</dd>
-          <dt className="text-ink-mute">시험일</dt><dd>{dateLabel(d.examDate)}</dd>
-        </dl>
-      </section>
+      <div className="mb-4"><ExamInfoCard enrollmentId={id} /></div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {study}
@@ -119,7 +115,7 @@ export default function ClearManagement() {
                 <div className="mt-1 font-bold">{st.weakest.name} {st.weakest.accuracy}% · 전체 평균 {st.weakest.average}% 대비 {st.weakest.gap}%p</div>
               </div>
             )}
-            <div className="mt-auto pt-5"><ButtonLink href={`/quiz/${id}`} size="lg" className="w-full">{clearMode ? 'FINAL CLEAR TEST 시작' : 'QUICK TEST 시작'}</ButtonLink></div>
+            <div className="mt-auto pt-5"><ButtonLink href={`/clear-management/${id}/test`} size="lg" className="w-full">{clearMode ? 'FINAL CLEAR TEST 시작' : 'QUICK TEST 시작'}</ButtonLink></div>
           </Cat>
         )}
         {index}
@@ -151,7 +147,7 @@ export default function ClearManagement() {
                 <p className="mt-3 text-xs text-ink-mute">학습 기록으로 계산한 규칙 기반 전략이에요.</p>
               </>
             ) : <p className="text-sm text-ink-mute">전략을 계산하고 있어요…</p>}
-            <div className="mt-auto pt-5"><ButtonLink href={`/strategy/${id}`} size="lg" variant="outline" className="w-full">학습전략 보기</ButtonLink></div>
+            <div className="mt-auto pt-5"><ButtonLink href={`/clear-management/${id}/strategy`} size="lg" variant="outline" className="w-full">학습전략 보기</ButtonLink></div>
           </Cat>
         ))}
         {!premium && (

@@ -22,7 +22,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHead title="챌린지 대시보드" back={{ href: '/my', label: '내 챌린지' }} />
+      <PageHead title="챌린지 대시보드" back={{ href: '/my-challenges', label: '내 챌린지' }} />
 
       <section className="relative overflow-hidden rounded-3xl bg-night p-6 text-white md:p-8">
         <RecordHead d={d} onDark />
@@ -177,7 +177,7 @@ function WinLossCard({ d }: { d: Dash }) {
             <p className="mt-3 text-xs text-ink-mute">집계 대상 {c.sample.toLocaleString()}명 (플릿런·플릿 부스터 패스 포함)</p>
             <div className="mt-4">
               {w.status === 'LOSE' ? <ButtonLink href={study} variant="dark" className="w-full"><Play size={16} aria-hidden /> 15분 학습해 격차 줄이기</ButtonLink>
-                : w.status === 'DRAW' ? (premium ? <ButtonLink href={`/quiz/${id}`} className="w-full">QUICK TEST로 앞서가기</ButtonLink> : <ButtonLink href={study} className="w-full">오늘 공부로 앞서가기</ButtonLink>)
+                : w.status === 'DRAW' ? (premium ? <ButtonLink href={`/clear-management/${id}/test`} className="w-full">QUICK TEST로 앞서가기</ButtonLink> : <ButtonLink href={study} className="w-full">오늘 공부로 앞서가기</ButtonLink>)
                   : <ButtonLink href={study} variant="outline" className="w-full">오늘 공부로 리드 지키기</ButtonLink>}
             </div>
             {premium ? (

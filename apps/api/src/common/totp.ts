@@ -44,7 +44,7 @@ export const otpauthUrl = (secret: string, account: string, issuer = 'PLIT') =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP}`;
 
 /** 시크릿 저장용 AES-256-GCM. 키는 MFA_ENC_KEY(32바이트 hex/base64) — 없으면 JWT 시크릿에서 파생(개발용) */
-function key() {
+export function masterKey() {
   const raw = process.env.MFA_ENC_KEY;
   if (raw) {
     const k = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
@@ -55,14 +55,14 @@ function key() {
 }
 export function sealSecret(plain: string) {
   const iv = randomBytes(12);
-  const c = createCipheriv('aes-256-gcm', key(), iv);
+  const c = createCipheriv('aes-256-gcm', masterKey(), iv);
   const enc = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
   return `v1:${iv.toString('base64')}:${c.getAuthTag().toString('base64')}:${enc.toString('base64')}`;
 }
 export function openSecret(sealed: string) {
   const [v, iv, tag, enc] = sealed.split(':');
   if (v !== 'v1') throw new Error('unknown secret format');
-  const d = createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64'));
+  const d = createDecipheriv('aes-256-gcm', masterKey(), Buffer.from(iv, 'base64'));
   d.setAuthTag(Buffer.from(tag, 'base64'));
   return Buffer.concat([d.update(Buffer.from(enc, 'base64')), d.final()]).toString('utf8');
 }

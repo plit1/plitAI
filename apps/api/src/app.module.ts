@@ -41,6 +41,7 @@ import { PolicyModule } from './modules/policy/policy.module';
 import { StudyModule } from './modules/study/study.module';
 import { UsersModule } from './modules/users/users.module';
 import { VerificationsModule } from './modules/verifications/verifications.module';
+import { ExamInfoModule } from './modules/exam-info/exam-info.module';
 
 @Module({
   imports: [
@@ -56,7 +57,7 @@ import { VerificationsModule } from './modules/verifications/verifications.modul
     JwtModule.registerAsync({ global: true, useFactory: () => ({ secret: process.env.JWT_ACCESS_SECRET, signOptions: { expiresIn: (process.env.JWT_ACCESS_TTL || '15m') as any } }) }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: limit(120) }]),
     PrismaModule, StorageModule, AuditModule, XpModule, NotificationsModule, ReferralModule, PolicyModule, PointsModule, EntitlementModule, AuthModule, UsersModule,
-    CertificationsModule, ChallengesModule, StudyModule, PaymentsModule, VerificationsModule, AdminModule, OpenRunModule, ExamScheduleModule, QuizModule, StrategyModule, CommunityModule, StudyRoomModule, SettlementModule, GamificationModule, MyCertsModule, JobsModule, StartupModule, MallModule, AdsModule,
+    CertificationsModule, ChallengesModule, StudyModule, PaymentsModule, VerificationsModule, AdminModule, OpenRunModule, ExamScheduleModule, QuizModule, StrategyModule, CommunityModule, StudyRoomModule, SettlementModule, GamificationModule, MyCertsModule, JobsModule, StartupModule, MallModule, AdsModule, ExamInfoModule,
   ],
   controllers: [HealthController, CspReportController],
   providers: [

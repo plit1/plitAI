@@ -67,7 +67,7 @@ const TABS: { to: string; label: string; icon: LucideIcon; match: string[] }[] =
   { to: '/startup', label: '창업하기', icon: Store, match: ['/startup'] },
   { to: '/my', label: 'MY', icon: User, match: ['/my', '/about'] },
 ];
-const tabMatch = (p: string, m: string[]) => m.some((x) => (x === '/' ? p === '/' : p.startsWith(x)));
+const tabMatch = (p: string, m: string[]) => m.some((x) => (x === '/' ? p === '/' : p === x || p.startsWith(`${x}/`)));
 
 function DesktopNav() {
   const path = usePathname();
@@ -251,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             {ready && (me ? (
-              <Link href="/my" className={cx('hidden min-h-[44px] items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold md:flex', path.startsWith('/my') ? 'bg-surface' : 'hover:bg-surface')}>
+              <Link href="/my" className={cx('hidden min-h-[44px] items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold md:flex', (path === '/my' || path.startsWith('/my/')) ? 'bg-surface' : 'hover:bg-surface')}>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-cobalt text-xs font-bold text-white">{me.nickname.slice(0, 1)}</span>MY
               </Link>
             ) : (

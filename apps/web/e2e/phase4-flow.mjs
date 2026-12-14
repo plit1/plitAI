@@ -35,10 +35,12 @@ try {
   await a.getByRole('link', { name: 'CLEAR 관리 보기' }).click();
   await a.getByRole('link', { name: /QUICK TEST 시작/ }).click();
   await a.getByText('공식 기출 문제가 아닌 예시 문항이에요.').waitFor();
-  const qs = a.locator('ol > li fieldset');
-  const n = await qs.count();
-  for (let i = 0; i < n; i++) await qs.nth(i).locator('input[type=radio]').first().check();
-  await a.getByRole('button', { name: '제출하기' }).click();
+  const n = await a.getByRole('navigation', { name: '문항 바로가기' }).getByRole('button').count();
+  for (let i = 0; i < n; i++) {
+    await a.getByRole('radio').first().click();
+    if (i < n - 1) await a.getByRole('button', { name: '다음 문항' }).click();
+  }
+  await a.getByRole('button', { name: '시험 제출', exact: true }).first().click();
   await a.getByRole('region', { name: '채점 결과' }).waitFor();
   const acc = await a.getByRole('region', { name: '채점 결과' }).locator('p').first().innerText();
   await a.screenshot({ path: `${OUT}/p4-quiz.png`, fullPage: true });
@@ -46,9 +48,9 @@ try {
 
   // 3. AI 학습전략 적용 + 코칭(키 없음 → 기본 코칭)
   await a.goto(`${WEB}/strategy/${enrA}`);
-  await a.getByRole('button', { name: '이 계획 적용하기' }).click();
+  await a.getByRole('button', { name: '새 계획 적용' }).click();
   await a.getByText('AI 학습계획을 오늘 미션에 반영했어요.').waitFor();
-  await a.getByRole('button', { name: '최신 계획 적용됨' }).waitFor();
+  await a.getByRole('button', { name: '적용됨', exact: true }).waitFor();
   await a.getByRole('button', { name: '코칭 받기' }).click();
   await a.getByText('기본 코칭', { exact: true }).waitFor();
   await a.getByText(/오늘은 \d+분을 목표로 해봐요/).waitFor();
