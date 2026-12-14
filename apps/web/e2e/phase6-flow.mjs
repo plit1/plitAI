@@ -25,12 +25,14 @@ try {
   // 1. 네일 챌린지 무료 참여 → 공부 기록 → 같은 회차 비교는 표본 부족으로 '집계 중'
   await joinFree(u, WEB, 'nail-2027-1');
   const enr = u.url().split('/dashboard/')[1].split('?')[0];
-  await u.getByRole('button', { name: '공부 시작' }).click();
+  await u.goto(`${WEB}/clear-management/${enr}/study`);
+  await u.getByRole('button', { name: '시작', exact: true }).click();
   await u.getByRole('button', { name: '일시정지' }).waitFor();
   sql(`UPDATE "StudySession" SET "resumedAt" = now() - interval '25 minutes' WHERE "enrollmentId"='${enr}' AND status='RUNNING'`);
   await u.getByRole('button', { name: '공부 완료' }).click();
   await u.getByText(/Mission CLEAR! 25분 기록 · \+\d+XP/).waitFor();
-  await u.getByTestId('comparison').getByText('집계 중').waitFor();
+  await u.goto(`${WEB}/dashboard/${enr}`);
+  await u.getByTestId('comparison').getByText('챌린지 데이터 수집 중').waitFor();
   await u.screenshot({ path: `${OUT}/p6-dashboard.png`, fullPage: true });
   step(1, '공부 25분 → XP 지급, 같은 회차 비교 표본 부족 → 집계 중');
 

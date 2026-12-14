@@ -63,12 +63,15 @@ try {
   step('4-6', `테스트 결제 승인 → 패스 발급 → PREMIUM 참여 (${enrollmentId})`);
 
   // 8. 학습 기록 (타이머 시작 → 25분 경과 상황을 DB 로 재현 → 완료)
-  await page.getByRole('button', { name: '공부 시작' }).click();
+  await page.goto(`${WEB}/clear-management/${enrollmentId}/study`);
+  await page.getByRole('button', { name: '시작', exact: true }).click();
   await page.getByRole('button', { name: '일시정지' }).waitFor();
   sql(`UPDATE "StudySession" SET "resumedAt" = now() - interval '25 minutes' WHERE "enrollmentId"='${enrollmentId}' AND status='RUNNING'`);
   await page.getByRole('button', { name: '공부 완료' }).click();
   await page.getByText(/Mission CLEAR! 25분 기록/).waitFor();
-  await page.getByText(/진도 0.4%/).waitFor();
+  await page.getByTestId('progress').getByText('0.4%').waitFor();
+  await page.goto(`${WEB}/dashboard/${enrollmentId}`);
+  await page.getByText('PLIT 도전 지표 (추정)').first().waitFor();
   await page.screenshot({ path: `${OUT}/08-dashboard.png`, fullPage: true });
   step('8-9', '공부 25분 기록 + PLIT 도전 지표(추정) 표시');
 

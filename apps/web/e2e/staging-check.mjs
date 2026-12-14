@@ -140,7 +140,9 @@ try {
     await A.getByRole('button', { name: '0원으로 플릿런 참여하기' }).click();
     await A.getByRole('link', { name: '챌린지 대시보드로' }).click();
     await A.waitForURL('**/dashboard/**');
-    await A.getByRole('button', { name: '공부 시작' }).click();
+    await A.getByRole('link', { name: '오늘 공부 시작' }).click();
+    await A.waitForURL('**/clear-management/**/study');
+    await A.getByRole('button', { name: '시작', exact: true }).click();
     await A.getByRole('button', { name: '일시정지' }).waitFor();
     await A.waitForTimeout(65_000); // 실제 1분 이상 공부해야 기록됨
     await A.getByRole('button', { name: '공부 완료' }).click();

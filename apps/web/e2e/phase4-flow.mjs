@@ -32,7 +32,8 @@ try {
   step(1, '회원 A 부스터 패스 결제 → 대시보드');
 
   // 2. QUICK TEST (예시 문항 고지 → 20문항 응답 → 채점)
-  await a.getByRole('link', { name: /QUICK TEST/ }).click();
+  await a.getByRole('link', { name: 'CLEAR 관리 보기' }).click();
+  await a.getByRole('link', { name: /QUICK TEST 시작/ }).click();
   await a.getByText('공식 기출 문제가 아닌 예시 문항이에요.').waitFor();
   const qs = a.locator('ol > li fieldset');
   const n = await qs.count();

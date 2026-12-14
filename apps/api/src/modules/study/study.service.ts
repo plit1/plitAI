@@ -202,10 +202,15 @@ export class StudyService {
     // 플릿런: WIN/DRAW/LOSE·평균 비교까지 / 부스터: 상세 순위 포함
     const comparison = plan === 'PREMIUM' ? comp : { ...comp, ranks: null, rankNote: '상세 순위는 플릿 부스터 패스에서 볼 수 있어요' };
 
+    // 일정 기준 권장 진도: 모집 마감 다음 날 시작 → 진행 일수 비율 (데모 recommendedProgress 표시용)
+    const started = Math.max(0, daysBetween(new Date(offering.recruitEnd.getTime() + 86400000), now));
+    const recommendedProgress = Math.min(100, Math.round((started / Math.max(1, offering.durationDays)) * 100));
+    const verification = await this.prisma.passVerification.findUnique({ where: { enrollmentId }, select: { status: true } });
     return {
-      enrollmentId, offeringId: offering.id, plan, cert: { id: offering.cert.id, name: offering.cert.name }, round: offering.round, examDate: offering.examDate, daysLeft,
-      record: { progress: rec.progress, totalMin: rec.totalMin, weekMin: w.weekMin, streak: rec.streak, lastStudyDate: rec.lastStudyDate, accuracy: rec.accuracy, expectedScore: rec.expectedScore, subjects: rec.subjects, missions: rec.missions, clearModeStarted: rec.clearModeStarted, appliedPlan: rec.appliedPlan },
-      recommendedDailyMin: INDEX_DEFAULTS.targetDailyMin,
+      enrollmentId, offeringId: offering.id, plan, cert: { id: offering.cert.id, name: offering.cert.name, field: offering.cert.field }, round: offering.round, examDate: offering.examDate, daysLeft,
+      verification: verification?.status ?? null, recommendedProgress, weekRequiredMin: INDEX_DEFAULTS.weekRequiredMin, requiredTotalMin: INDEX_DEFAULTS.requiredTotalMin,
+      record: { progress: rec.progress, totalMin: rec.totalMin, todayMin: w.todayMin, weekMin: w.weekMin, streak: rec.streak, lastStudyDate: rec.lastStudyDate, accuracy: rec.accuracy, expectedScore: rec.expectedScore, subjects: rec.subjects, missions: rec.missions, clearModeStarted: rec.clearModeStarted, appliedPlan: rec.appliedPlan },
+      recommendedDailyMin: (rec.appliedPlan as { recommended?: number } | null)?.recommended ?? INDEX_DEFAULTS.targetDailyMin,
       index, comparison, openSession: open ? this.view(open) : null,
     };
   }

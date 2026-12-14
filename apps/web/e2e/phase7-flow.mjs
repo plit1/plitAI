@@ -24,11 +24,12 @@ async function signup(page, email, nick, url = `${WEB}/signup`) {
 async function joinAndStudy(page, email) {
   await joinFree(page, WEB, 'industrial-safety-2027-1');
   const enr = page.url().split('/dashboard/')[1].split('?')[0];
-  await page.getByRole('button', { name: '공부 시작' }).click();
+  await page.goto(`${WEB}/clear-management/${enr}/study`);
+  await page.getByRole('button', { name: '시작', exact: true }).click();
   await page.getByRole('button', { name: '일시정지' }).waitFor();
   sql(`UPDATE "StudySession" SET "resumedAt" = now() - interval '5 minutes' WHERE "enrollmentId"='${enr}' AND status='RUNNING'`);
   await page.getByRole('button', { name: '공부 완료' }).click();
-  await page.getByText(/Mission CLEAR!/).waitFor();
+  await page.getByText(/Mission CLEAR!/).first().waitFor();
 }
 const pointsOf = (email) => Number(sql(`SELECT a.balance FROM "PointAccount" a JOIN "User" u ON u.id=a."userId" WHERE u.email='${email}'`));
 try {

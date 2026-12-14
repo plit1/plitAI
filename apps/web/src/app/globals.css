@@ -20,3 +20,10 @@ body { @apply bg-paper text-ink font-sans antialiased; -webkit-tap-highlight-col
 .btn-ghost { @apply btn bg-transparent text-ink-soft hover:bg-ink-line/40; }
 .input { @apply w-full rounded-xl border border-ink-line bg-surface px-4 py-3 text-sm outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20; }
 .label { @apply mb-1 block text-xs font-semibold text-ink-soft; }
+
+/* 메이트 그림 위아래 흔들림 (데모 framer-motion 애니메이션 대체: 깨어 있으면 -2.5px/2.6s, 졸리면 +1.5px/4s) */
+@keyframes plit-pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes plit-pet-bob-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+.plit-pet-bob { animation: plit-pet-bob 2.6s ease-in-out infinite; }
+.plit-pet-bob.is-slow { animation: plit-pet-bob-slow 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .plit-pet-bob { animation: none; } }

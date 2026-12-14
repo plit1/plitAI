@@ -8,6 +8,7 @@
 export const INDEX_VERSION = 'plit-challenge-index-1.0';
 export const ENGINE_VERSION = 'plit-internal-2.3.0-server';
 export const INDEX_DEFAULTS = {
+  weekRequiredMin: 540, // 주간 최소 학습 (데모 ht.weekRequiredMin)
   winPct: 10, minSample: 10, windowDays: 7, maxSessionMin: 600, maxDailyMin: 960, targetDailyMin: 82, requiredTotalMin: 120 * 60,
   indexWeights: { study: 0.3, trend: 0.1, quiz: 0.25, progress: 0.25, time: 0.1 },
 };
@@ -85,7 +86,7 @@ export function studyWindow(sessions: SessionLike[], now: Date, kstDate: (d: Dat
   }
   const avg7 = week / 7;
   const prevAvg = prev / 7;
-  return { weekMin: week, prevWeekMin: prev, avg7, trendPct: prevAvg > 0 ? Math.round(((avg7 - prevAvg) / prevAvg) * 1000) / 10 : null };
+  return { todayMin: daily.get(kstDate(now)) ?? 0, weekMin: week, prevWeekMin: prev, avg7, trendPct: prevAvg > 0 ? Math.round(((avg7 - prevAvg) / prevAvg) * 1000) / 10 : null };
 }
 
 export const COMPETITION = { winPct: 10, minSample: 10, minObsDays: 3, windowDays: 7 };
@@ -139,6 +140,8 @@ export function competitionView(rows: CohortRow[], meId: string, today: string, 
     sample: N, fullSample: fullRows.length, minSample: policy.minSample, winPct: policy.winPct,
     groupAvg7: groupAvg7 == null ? null : Math.round(groupAvg7), myAvg7: me ? Math.round(me.avg7) : null,
     wdl, ranks,
+    // 오늘 비교 (데모 GxWinLossCard 아래 3칸): 표본이 충분할 때만 집계값 제공 — 소수 인원 노출 방지
+    today: me && sampleOk ? (() => { const act = calc.filter((r) => r.todayMin > 0); return { me: me.todayMin, allAvg: Math.round(calc.reduce((x, r) => x + r.todayMin, 0) / N), activeAvg: act.length ? Math.round(act.reduce((x, r) => x + r.todayMin, 0) / act.length) : 0, active: act.length }; })() : null,
     note: wdl.reason === 'COLLECTING' ? `비교 대상이 ${policy.minSample}명 이상 모이면 열려요` : wdl.reason === 'NEEDS_OBSERVATION' ? `${policy.minObsDays}일 이상 기록이 쌓이면 비교가 열려요` : null,
   };
 }
