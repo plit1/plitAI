@@ -2,7 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { Plan, Prisma } from '@prisma/client';
 import { AppError, Conflict, NotFound } from '../../common/errors';
 import { PrismaService, Tx } from '../../common/prisma.service';
-import { daysBetween } from '../../common/time';
+import { daysBetween, kstDate } from '../../common/time';
+import { INDEX_DEFAULTS } from '../analytics/challenge-index';
 import { PolicyService } from '../policy/policy.service';
 import { EntitlementService } from './entitlement.service';
 import { initialRecord } from './study-record.factory';
@@ -25,7 +26,7 @@ export class ChallengesService {
   view(o: Prisma.ChallengeOfferingGetPayload<{ include: { cert: true } }>) {
     const now = new Date();
     return {
-      id: o.id, certId: o.certId, certName: o.cert.name, field: o.cert.field, round: o.round, status: this.effectiveStatus(o, now),
+      id: o.id, certId: o.certId, certName: o.cert.name, field: o.cert.field, tagline: o.cert.tagline, difficulty: o.cert.difficulty, challengeType: o.cert.challengeType, round: o.round, status: this.effectiveStatus(o, now),
       recruitEnd: o.recruitEnd, examDate: o.examDate, durationDays: o.durationDays,
       recruitDaysLeft: daysBetween(now, o.recruitEnd), examDaysLeft: daysBetween(now, o.examDate),
       free: { cap: o.freeCap, joined: o.freeJoined, remaining: Math.max(0, o.freeCap - o.freeJoined) },
@@ -114,11 +115,19 @@ export class ChallengesService {
       where: { userId }, orderBy: { joinedAt: 'desc' },
       include: { offering: { include: { cert: true } }, record: true, verification: { select: { status: true, note: true, submittedAt: true } } },
     });
+    // 오늘(KST) 공부한 분 — 홈 '오늘 할 일' 띠용 (데모 xce)
+    const now = new Date(), today = kstDate(now);
+    const recent = rows.length ? await this.prisma.studySession.findMany({ where: { userId, status: 'COMPLETED', endedAt: { gte: new Date(now.getTime() - 36 * 3600000) } }, select: { enrollmentId: true, minutes: true, endedAt: true } }) : [];
+    const todayMin = new Map<string, number>();
+    for (const r of recent) if (r.endedAt && kstDate(r.endedAt) === today) todayMin.set(r.enrollmentId, (todayMin.get(r.enrollmentId) ?? 0) + (r.minutes ?? 0));
     return Promise.all(rows.map(async (e) => ({
       id: e.id, plan: e.plan, effectivePlan: await this.entitlements.effectivePlan(e), status: e.status, joinedAt: e.joinedAt,
       rewardSnapshot: e.rewardSnapshot, policyVersion: e.policyVersion,
       offering: this.view(e.offering),
-      record: e.record ? { progress: e.record.progress, totalMin: e.record.totalMin, streak: e.record.streak } : null,
+      record: e.record ? {
+        progress: e.record.progress, totalMin: e.record.totalMin, streak: e.record.streak, todayMin: todayMin.get(e.id) ?? 0,
+        recommendedMin: (e.record.appliedPlan as { recommended?: number } | null)?.recommended ?? INDEX_DEFAULTS.targetDailyMin,
+      } : null,
       verification: e.verification,
     })));
   }

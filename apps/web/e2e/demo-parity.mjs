@@ -60,7 +60,7 @@ async function parityMember() {
   }
   const auth = { authorization: `Bearer ${login.accessToken}`, 'content-type': 'application/json' };
   const mine = await fetch(`${API}/me/enrollments`, { headers: auth }).then(j);
-  let e = (Array.isArray(mine) ? mine : mine.items ?? []).find((x) => x.offeringId === OFFERING);
+  let e = (Array.isArray(mine) ? mine : mine.items ?? []).find((x) => (x.offeringId ?? x.offering?.id) === OFFERING);
   if (!e) e = (await fetch(`${API}/challenges/${OFFERING}/join`, { method: 'POST', headers: auth, body: JSON.stringify({ plan: 'FREE' }) }).then(j)).enrollment;
   return e.id;
 }
@@ -92,8 +92,8 @@ try {
       const shot = (dir) => path.join(OUT, dir, `${key}-${vp}.png`);
       await demoGo(demo, d); await demo.screenshot({ path: shot('demo'), fullPage: true });
       let formalShot = null;
-      const res = await formal.goto(WEB + f.replace(':e', enrollmentId), { waitUntil: 'networkidle' }).catch(() => null);
-      if (res && res.status() < 400) { await formal.waitForTimeout(1500); await formal.screenshot({ path: shot('formal'), fullPage: true }); formalShot = shot('formal'); }
+      const res = await formal.goto(WEB + f.replace(":e", enrollmentId), { waitUntil: "load" }).catch((err) => { console.log(`  이동 실패: ${err.message.split("\n")[0]}`); return null; });
+      if (res && res.status() < 400) { await formal.waitForTimeout(2500); await formal.screenshot({ path: shot('formal'), fullPage: true }); formalShot = shot('formal'); }
       await sideBySide(browser, shot('demo'), formalShot, shot('side'), `${key} (${vp})`);
       console.log(`${key}-${vp}: ${formalShot ? '정식 있음' : '정식 화면 없음(404)'}`);
     }

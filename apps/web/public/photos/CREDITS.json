@@ -1,0 +1,457 @@
+{
+ "version": "2026-10-14",
+ "policy": "실제 브랜드·로고 사칭 금지. 자격증 커버는 무료 스톡 실사 사진(960px WebP)을 사용하고, 광고·펫은 프로젝트 내 제작 SVG를 사용합니다.",
+ "note": "데모 v3.0 GX_PHOTO_SOURCES 에서 추출. 상업 이용 전 각 사이트 약관 최종 확인 필요",
+ "items": [
+  {
+   "certId": "industrial-safety",
+   "name": "산업안전기사",
+   "file": "industrial-safety.webp",
+   "source": "https://www.pexels.com/photo/industrial-workers-operating-machinery-in-russia-32845691/",
+   "author": "Sergey Sergeev",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "electric",
+   "name": "전기기사",
+   "file": "electric.webp",
+   "source": "https://www.pexels.com/photo/woman-working-with-electrical-equipment-17843269/",
+   "author": "Fatih Yurtman",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "construction-safety",
+   "name": "건설안전기사",
+   "file": "construction-safety.webp",
+   "source": "https://unsplash.com/ko/%EC%82%AC%EC%A7%84/%EB%82%98%EB%9E%80%ED%9E%88-%EC%84%9C-%EC%9E%88%EB%8A%94-%EB%91%90-%EB%AA%85%EC%9D%98-%EA%B1%B4%EC%84%A4-%EB%85%B8%EB%8F%99%EC%9E%90-v-195QphDhk",
+   "author": "Ben Iwara",
+   "site": "Unsplash",
+   "license": "Unsplash License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "hazmat",
+   "name": "위험물산업기사",
+   "file": "hazmat.webp",
+   "source": "https://www.pexels.com/photo/person-wearing-white-suit-holding-white-container-209230/",
+   "author": "Pixabay",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "industrial-hygiene",
+   "name": "산업위생관리기사",
+   "file": "industrial-hygiene.webp",
+   "source": "https://www.pexels.com/photo/a-large-industrial-plant-with-a-chimney-28236629/",
+   "author": "Shuaizhi Tian",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "realtor",
+   "name": "공인중개사",
+   "file": "realtor.webp",
+   "source": "https://www.pexels.com/photo/woman-in-white-long-sleeve-shirt-holding-silver-and-gold-framed-eyeglasses-4161619/",
+   "author": "Khwanchai Phanthong",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "distribution",
+   "name": "유통관리사 2급",
+   "file": "distribution.webp",
+   "source": "https://www.pexels.com/photo/grocery-store-264636/",
+   "author": "Pixabay",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "logistics",
+   "name": "물류관리사",
+   "file": "logistics.webp",
+   "source": "https://www.pexels.com/photo/workers-walking-along-aisle-in-warehouse-4487383/",
+   "author": "Tiger Lily",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "computer-1",
+   "name": "컴퓨터활용능력 1급",
+   "file": "computer-1.webp",
+   "source": "https://www.pexels.com/photo/person-using-black-and-gray-laptop-7947999/",
+   "author": "RDNE Stock project",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "computer-2",
+   "name": "컴퓨터활용능력 2급",
+   "file": "computer-2.webp",
+   "source": "https://www.pexels.com/photo/two-people-working-on-laptops-1181210/",
+   "author": "Christina Morillo",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "word",
+   "name": "워드프로세서",
+   "file": "word.webp",
+   "source": "https://www.pexels.com/photo/keyboard-and-computer-laptop-screen-7983347/",
+   "author": "Ron Lach",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "engineer-info",
+   "name": "정보처리기사",
+   "file": "engineer-info.webp",
+   "source": "https://www.pexels.com/photo/black-screen-with-code-4164418/",
+   "author": "Antonio Batinić",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "sqld",
+   "name": "SQLD",
+   "file": "sqld.webp",
+   "source": "https://www.pexels.com/photo/close-up-photo-of-mining-rig-1148820/",
+   "author": "panumas nikhomkhai",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "adsp",
+   "name": "ADsP",
+   "file": "adsp.webp",
+   "source": "https://www.pexels.com/photo/a-graph-on-printed-paper-7947754/",
+   "author": "RDNE Stock project",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "account-1",
+   "name": "전산회계 1급",
+   "file": "account-1.webp",
+   "source": "https://www.pexels.com/photo/white-papers-on-the-table-7821708/",
+   "author": "RDNE Stock project",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "tax-2",
+   "name": "전산세무 2급",
+   "file": "tax-2.webp",
+   "source": "https://www.pexels.com/photo/a-mobile-phone-and-eyeglasses-on-top-of-the-documents-near-the-laptop-8962451/",
+   "author": "Leeloo The First",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "gtq",
+   "name": "GTQ 포토샵 1급",
+   "file": "gtq.webp",
+   "source": "https://www.pexels.com/photo/a-woman-working-at-the-computer-7675023/",
+   "author": "Pavel Danilyuk",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "caregiver",
+   "name": "요양보호사",
+   "file": "caregiver.webp",
+   "source": "https://www.pexels.com/photo/couple-showing-affection-6923486/",
+   "author": "cottonbro studio",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "nurse-aide",
+   "name": "간호조무사",
+   "file": "nurse-aide.webp",
+   "source": "https://www.pexels.com/photo/healthcare-professionals-team-in-hospital-ward-32486496/",
+   "author": "高橋",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "social-worker",
+   "name": "사회복지사 2급",
+   "file": "social-worker.webp",
+   "source": "https://www.pexels.com/photo/a-man-and-woman-sitting-in-a-chair-talking-to-each-other-23496452/",
+   "author": "Vitaly Gariev",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "hospital-coord",
+   "name": "병원코디네이터",
+   "file": "hospital-coord.webp",
+   "source": "https://www.pexels.com/photo/couple-looking-at-documents-in-reception-of-medical-center-7108325/",
+   "author": "Pavel Danilyuk",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "sports-2",
+   "name": "생활스포츠지도사 2급",
+   "file": "sports-2.webp",
+   "source": "https://www.pexels.com/photo/personal-trainer-consulting-with-client-at-gym-39219660/",
+   "author": "Vitaly Gariev",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "counselor",
+   "name": "심리상담사 2급",
+   "file": "counselor.webp",
+   "source": "https://www.pexels.com/photo/person-in-gray-jacket-touching-a-person-s-knee-6255629/",
+   "author": "https://kaboompics.com/",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "hair",
+   "name": "미용사(일반)",
+   "file": "hair.webp",
+   "source": "https://www.pexels.com/photo/person-getting-a-haircut-13714796/",
+   "author": "by Natallia",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "nail",
+   "name": "미용사(네일)",
+   "file": "nail.webp",
+   "source": "https://www.pexels.com/photo/close-up-photo-of-a-hand-2600287/",
+   "author": "Vlad Chețan",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "skin",
+   "name": "미용사(피부)",
+   "file": "skin.webp",
+   "source": "https://www.pexels.com/photo/close-up-shot-of-a-woman-having-a-face-massage-9335961/",
+   "author": "olia danilevich",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "makeup",
+   "name": "미용사(메이크업)",
+   "file": "makeup.webp",
+   "source": "https://www.pexels.com/photo/makeup-brushes-in-a-bag-13965210/",
+   "author": "Rene Terp",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "barber",
+   "name": "이용사",
+   "file": "barber.webp",
+   "source": "https://www.pexels.com/photo/barber-cutting-client-hair-in-saloon-13138585/",
+   "author": "Marvin Sacdalan",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "personal-color",
+   "name": "퍼스널컬러컨설턴트",
+   "file": "personal-color.webp",
+   "source": "https://www.pexels.com/photo/different-shades-of-colors-on-paper-5728272/",
+   "author": "Cherylanne Hsieh",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "barista",
+   "name": "바리스타 2급",
+   "file": "barista.webp",
+   "source": "https://www.pexels.com/photo/close-up-shot-of-a-person-pouring-latte-on-a-cup-of-coffee-5461657/",
+   "author": "Amelia Hallsworth",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "korean-cook",
+   "name": "한식조리기능사",
+   "file": "korean-cook.webp",
+   "source": "https://www.pexels.com/photo/close-up-of-an-asian-cuisine-on-a-white-plate-8827906/",
+   "author": "makafood",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "western-cook",
+   "name": "양식조리기능사",
+   "file": "western-cook.webp",
+   "source": "https://www.pexels.com/photo/a-person-preparing-a-noodles-dish-11209143/",
+   "author": "Derwin Edwards",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "pastry",
+   "name": "제과기능사",
+   "file": "pastry.webp",
+   "source": "https://www.pexels.com/photo/creamy-cream-puffs-in-tilt-shift-lens-8250717/",
+   "author": "Julia Filirovska",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "bread",
+   "name": "제빵기능사",
+   "file": "bread.webp",
+   "source": "https://www.pexels.com/photo/chefs-preparing-pastries-16135140/",
+   "author": "Doğu Tuncer",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "bartender",
+   "name": "조주기능사",
+   "file": "bartender.webp",
+   "source": "https://www.pexels.com/photo/a-man-mixing-drinks-6284889/",
+   "author": "Gustavo Fring",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "rice-cake",
+   "name": "떡제조기능사",
+   "file": "rice-cake.webp",
+   "source": "https://www.pexels.com/photo/assorted-turkish-desserts-in-colorful-display-34681069/",
+   "author": "Recepcan Kazanc",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "florist",
+   "name": "화훼장식기능사",
+   "file": "florist.webp",
+   "source": "https://www.pexels.com/photo/crop-woman-arranging-flowers-in-paper-5410116/",
+   "author": "Amina Filkins",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "organizer",
+   "name": "정리수납전문가 1급",
+   "file": "organizer.webp",
+   "source": "https://www.pexels.com/photo/organized-children-s-closet-with-toys-and-clothes-36906953/",
+   "author": "Curtis Adams",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "calligraphy",
+   "name": "캘리그라피지도사",
+   "file": "calligraphy.webp",
+   "source": "https://www.pexels.com/photo/white-graphing-paper-with-hello-may-text-1074914/",
+   "author": "Bich Tran",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "leather",
+   "name": "가죽공예지도사",
+   "file": "leather.webp",
+   "source": "https://www.pexels.com/photo/a-person-in-gray-long-sleeve-shirt-drawing-on-black-leather-fabric-4452508/",
+   "author": "Vlada Karpovich",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "wallpaper",
+   "name": "도배기능사",
+   "file": "wallpaper.webp",
+   "source": "https://www.pexels.com/photo/renovation-of-an-apartmetn-flat-9908376/",
+   "author": "Pietro Greco",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "childcare",
+   "name": "보육교사 2급",
+   "file": "childcare.webp",
+   "source": "https://www.pexels.com/photo/brown-wooden-table-with-chairs-8088099/",
+   "author": "Artem Podrez",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "korean-history",
+   "name": "한국사능력검정 심화",
+   "file": "korean-history.webp",
+   "source": "https://www.pexels.com/photo/gwanghwamun-gate-at-gyeongbokgung-palace-37436233/",
+   "author": "Henry Acevedo",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "korean-teacher",
+   "name": "한국어교육능력검정",
+   "file": "korean-teacher.webp",
+   "source": "https://www.pexels.com/photo/facade-of-jagyeongjeon-in-seoul-south-korea-19271541/",
+   "author": "Huy Phan",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "after-school",
+   "name": "방과후지도사",
+   "file": "after-school.webp",
+   "source": "https://www.pexels.com/photo/child-creating-colorful-paper-crafts-with-crayons-32760485/",
+   "author": "Sóc Năng Động",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "reading-guide",
+   "name": "독서지도사",
+   "file": "reading-guide.webp",
+   "source": "https://www.pexels.com/photo/close-up-of-a-pile-of-books-4887082/",
+   "author": "https://kaboompics.com/",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "toeic",
+   "name": "TOEIC 800",
+   "file": "toeic.webp",
+   "source": "https://www.pexels.com/photo/top-view-of-a-person-holding-a-diary-on-a-wooden-table-6929155/",
+   "author": "Polina Tankilevitch",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "toeic-speaking",
+   "name": "TOEIC Speaking IH",
+   "file": "toeic-speaking.webp",
+   "source": "https://www.pexels.com/photo/a-smiling-agent-talking-to-a-client-8867207/",
+   "author": "Yan Krukau",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "jlpt",
+   "name": "JLPT N2",
+   "file": "jlpt.webp",
+   "source": "https://www.pexels.com/photo/focus-on-writing-asian-language-characters-32410282/",
+   "author": "🇻🇳🇻🇳Nguyễn Tiến Thịnh 🇻🇳🇻🇳",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  },
+  {
+   "certId": "opic",
+   "name": "OPIc IM2",
+   "file": "opic.webp",
+   "source": "https://www.pexels.com/photo/cheerful-diverse-couple-in-cafe-7968344/",
+   "author": "George Pak",
+   "site": "Pexels",
+   "license": "Pexels License (사이트 약관 확인 필요)"
+  }
+ ]
+}

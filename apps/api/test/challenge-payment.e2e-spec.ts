@@ -9,6 +9,11 @@ describe('MODULE 03/04/09 챌린지·부스터 패스·결제 (e2e)', () => {
   afterAll(async () => { await app.close(); await prisma.$disconnect(); });
 
   describe('챌린지 참여', () => {
+    it('목록은 카드 표시용 자격증 정보(한 줄 소개·난이도·유형)를 함께 준다', async () => {
+      const r = await http().get('/api/v1/challenges?status=open').expect(200);
+      const o = r.body.find((x: { id: string }) => x.id === 'is-open');
+      expect(o).toMatchObject({ certName: expect.any(String), tagline: expect.any(String), difficulty: expect.any(Number), challengeType: expect.any(String) });
+    });
     it('플릿런(FREE) 참여 → 정책 버전·보상 스냅샷 기록, 학습기록 생성', async () => {
       const u = await signup(app);
       const r = await http().post('/api/v1/challenges/is-open/join').set(u.auth).send({ plan: 'FREE' }).expect(201);

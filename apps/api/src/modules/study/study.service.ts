@@ -110,6 +110,13 @@ export class StudyService {
     return result;
   }
 
+  async active(userId: string) {
+    const s = await this.prisma.studySession.findFirst({ where: { userId, status: { in: ['RUNNING', 'PAUSED'] } }, orderBy: { startedAt: 'desc' } });
+    if (!s) return null;
+    const e = await this.prisma.enrollment.findUnique({ where: { id: s.enrollmentId }, select: { certId: true, offering: { select: { cert: { select: { name: true } } } } } });
+    return { ...this.view(s), running: s.status === 'RUNNING', certId: e?.certId ?? null, certName: e?.offering.cert.name ?? null };
+  }
+
   view(s: StudySession) {
     return { id: s.id, enrollmentId: s.enrollmentId, status: s.status, startedAt: s.startedAt, elapsedSec: this.elapsed(s), minutes: s.minutes };
   }

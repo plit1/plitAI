@@ -29,6 +29,9 @@ describe('MODULE 05/07/08 학습·합격 인증·포인트 원장 (e2e)', () => 
       const s = await http().post(`/api/v1/enrollments/${u.enrollmentId}/sessions`).set(u.auth).expect(201);
       const again = await http().post(`/api/v1/enrollments/${u.enrollmentId}/sessions`).set(u.auth).expect(201);
       expect(again.body.id).toBe(s.body.id); // 진행 중 세션 재사용
+      const act = await http().get('/api/v1/me/study/active').set(u.auth).expect(200);
+      expect(act.body).toMatchObject({ id: s.body.id, enrollmentId: u.enrollmentId, running: true });
+      expect(act.body.certName).toBeTruthy();
       const short = await http().post(`/api/v1/sessions/${s.body.id}/complete`).set(u.auth).expect(400);
       expect(short.body.code).toBe('TOO_SHORT');
       await prisma.studySession.update({ where: { id: s.body.id }, data: { resumedAt: new Date(Date.now() - 30 * 60000 - 5000) } });
@@ -36,9 +39,12 @@ describe('MODULE 05/07/08 학습·합격 인증·포인트 원장 (e2e)', () => 
       expect(done.body).toMatchObject({ minutes: 30, xp: 25, streak: 1, progress: 0.5 });
       expect(done.body.missionCleared).toContain('첫 학습 30분');
       await http().post(`/api/v1/sessions/${s.body.id}/complete`).set(u.auth).expect(409);
+      expect((await http().get('/api/v1/me/study/active').set(u.auth).expect(200)).body).toEqual({}); // 진행 중 없음 → null
       const d = await http().get(`/api/v1/enrollments/${u.enrollmentId}/dashboard`).set(u.auth).expect(200);
       expect(d.body.record.totalMin).toBe(30);
       expect(d.body.record.weekMin).toBe(30);
+      const mine = (await http().get('/api/v1/me/enrollments').set(u.auth).expect(200)).body.find((e: { id: string }) => e.id === u.enrollmentId);
+      expect(mine.record).toMatchObject({ todayMin: 30, recommendedMin: expect.any(Number) }); // 홈 '오늘 할 일'
       expect(d.body.index.value).toBeGreaterThanOrEqual(5);
       expect(await prisma.xpLedgerEntry.count({ where: { userId: u.id } })).toBe(1);
       expect(await prisma.pointLedgerEntry.count({ where: { userId: u.id } })).toBe(1); // XP 는 포인트 원장과 분리

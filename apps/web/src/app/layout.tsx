@@ -1,7 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import '@/styles/demo/base-extra.css';
+import '@/styles/demo/chat-menu.css';
+import '@/styles/demo/pass-jobs.css';
+import '@/styles/demo/startup.css';
+import '@/styles/demo/finder.css';
 import { AuthProvider } from '@/lib/auth';
-import { Header } from '@/components/ui';
+import { AppShell } from '@/components/shell';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://plit.ai.kr'),
@@ -22,9 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AuthProvider>
-          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded focus:bg-surface focus:p-2">본문 바로가기</a>
-          <Header />
-          <main id="main" className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
+          <AppShell>{children}</AppShell>
         </AuthProvider>
       </body>
     </html>
