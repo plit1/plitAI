@@ -249,7 +249,7 @@ export default function ChallengeDetail() {
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10" aria-hidden><div className={cx('h-full', l.closed ? 'bg-ink-mute' : 'bg-cobalt')} style={{ width: `${s.pct}%` }} /></div>
             <dl className="mt-4 grid grid-cols-3 divide-x divide-ink-line text-center">
               <div><dt className="text-xs text-ink-mute">참여</dt><dd className="num mt-1 text-xl font-extrabold">{s.total.toLocaleString()}<span className="font-sans text-sm font-bold">명</span></dd></div>
-              <div><dt className="text-xs text-ink-mute">남은 기간</dt><dd className="num mt-1 text-xl font-extrabold">{l.closed ? '종료' : l.d === 0 ? '오늘' : `${l.d}일`}</dd></div>
+              <div><dt className="text-xs text-ink-mute">남은 기간</dt><dd className="num mt-1 text-xl font-extrabold">{d.status === 'upcoming' ? '오픈 전' : l.closed ? '종료' : l.d === 0 ? '오늘' : `${l.d}일`}</dd></div>
               <div><dt className="text-xs text-ink-mute">최대 보상</dt><dd className="num mt-1 text-xl font-extrabold text-gold">{P(d.policy.rewards.PREMIUM)}</dd></div>
             </dl>
           </div>

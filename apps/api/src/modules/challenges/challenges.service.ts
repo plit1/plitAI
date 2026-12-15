@@ -14,10 +14,10 @@ const PLAN_LABEL: Record<Plan, string> = { FREE: '플릿런', PREMIUM: '플릿 �
 export class ChallengesService {
   constructor(private readonly prisma: PrismaService, private readonly policy: PolicyService, private readonly entitlements: EntitlementService) {}
 
-  async list(params: { certId?: string; status?: 'open' | 'closed'; field?: string }) {
-    const where: Prisma.ChallengeOfferingWhereInput = { hidden: false };
+  async list(params: { certId?: string; status?: 'open' | 'closed' | 'upcoming'; field?: string }) {
+    // 오픈 예정·준비 중 회차는 전체 목록에서 빼고 '오픈 예정' 목록(GET /challenges/upcoming)으로만 보여준다
+    const where: Prisma.ChallengeOfferingWhereInput = { hidden: false, status: params.status ?? { notIn: ['upcoming', 'draft'] } };
     if (params.certId) where.certId = params.certId;
-    if (params.status) where.status = params.status;
     if (params.field) where.cert = { field: params.field };
     const rows = await this.prisma.challengeOffering.findMany({ where, include: { cert: true }, orderBy: [{ popularity: 'desc' }, { recruitEnd: 'asc' }] });
     return rows.map((o) => this.view(o));
@@ -27,7 +27,7 @@ export class ChallengesService {
     const now = new Date();
     return {
       id: o.id, certId: o.certId, certName: o.cert.name, field: o.cert.field, tagline: o.cert.tagline, difficulty: o.cert.difficulty, challengeType: o.cert.challengeType, round: o.round, status: this.effectiveStatus(o, now),
-      recruitEnd: o.recruitEnd, examDate: o.examDate, durationDays: o.durationDays,
+      recruitEnd: o.recruitEnd, examDate: o.examDate, durationDays: o.durationDays, opensAt: o.opensAt,
       recruitDaysLeft: daysBetween(now, o.recruitEnd), examDaysLeft: daysBetween(now, o.examDate),
       free: { cap: o.freeCap, joined: o.freeJoined, remaining: Math.max(0, o.freeCap - o.freeJoined) },
       premium: { cap: o.premiumCap, joined: o.premiumJoined, remaining: Math.max(0, o.premiumCap - o.premiumJoined) },
@@ -41,7 +41,7 @@ export class ChallengesService {
 
   async detail(id: string) {
     const o = await this.prisma.challengeOffering.findUnique({ where: { id }, include: { cert: true } });
-    if (!o || o.hidden) throw NotFound('챌린지');
+    if (!o || o.hidden || o.status === 'draft') throw NotFound('챌린지');
     const { values, version } = await this.policy.current();
     return { ...this.view(o), cert: o.cert, policy: { version, passPrice: values.passPrice, rewards: { FREE: values.togetherReward, PREMIUM: values.boosterReward } } };
   }

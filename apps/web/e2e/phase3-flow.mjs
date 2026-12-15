@@ -132,6 +132,23 @@ try {
   await a.screenshot({ path: `${OUT}/p3-account.png`, fullPage: true });
   step(9, '계정 설정: 가입 시 선택 동의 반영 → 철회 → 새로고침 후 유지');
 
+  // 10. 홈 '오픈 예정' (시드: 2027년 2회차 오픈 예정 5개) → 오픈 알림 신청·유지·해제, 비로그인은 로그인으로
+  await b.goto(`${WEB}/`);
+  const up = b.getByRole('region', { name: '오픈 예정' }).getByRole('article', { name: '정보처리기사 2027년 2회차 오픈 예정' });
+  await up.getByText(/\d+일 후 오픈/).waitFor();
+  await up.getByRole('button', { name: '오픈 알림 신청' }).click();
+  await up.getByRole('button', { name: '알림 신청됨' }).waitFor();
+  await b.reload();
+  await up.getByRole('button', { name: '알림 신청됨', pressed: true }).waitFor();
+  if ((await b.getByRole('heading', { name: /전체 챌린지/ }).count()) && (await b.locator('section[aria-labelledby="all-title"]').getByText('2027년 2회차').count())) throw new Error('오픈 예정 회차가 전체 챌린지에 섞여 보임');
+  await up.getByRole('button', { name: '알림 신청됨' }).click();
+  await up.getByRole('button', { name: '오픈 알림 신청', pressed: false }).waitFor();
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(`${WEB}/`);
+  await guest.getByRole('region', { name: '오픈 예정' }).getByRole('button', { name: '오픈 알림 신청' }).first().click();
+  await guest.waitForURL(/\/login/);
+  step(10, '홈 오픈 예정: 남은 날 표시 → 알림 신청 → 새로고침 유지 → 해제, 전체 목록 미포함, 비로그인은 로그인으로');
+
   // 모바일
   const m = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
   for (const p of ['/open-run', '/login']) {

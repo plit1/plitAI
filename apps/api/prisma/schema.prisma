@@ -36,23 +36,23 @@ enum AuthProvider {
 }
 
 model User {
-  id            String     @id @default(cuid())
-  email         String?    @unique // 탈퇴 시 null 처리
-  emailVerified Boolean    @default(false)
-  passwordHash  String?
-  nickname      String
-  role          UserRole   @default(USER)
-  status        UserStatus @default(ACTIVE)
-  referralCode  String     @unique
-  referredById  String?
-  mfaSecret     String? // TOTP 시크릿 (AES-256-GCM 암호문)
-  mfaEnabledAt  DateTime? // null 이면 미활성 (등록 중)
-  mfaLastStep   Int? // 마지막으로 사용된 TOTP 시간 단계 (재사용 방지)
-  passwordChangeRequired Boolean @default(false) // 임시 비밀번호(최초 관리자 등) — 변경 전에는 계정 설정 외 이용 불가
-  isTest        Boolean    @default(false)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  withdrawnAt   DateTime?
+  id                     String     @id @default(cuid())
+  email                  String?    @unique // 탈퇴 시 null 처리
+  emailVerified          Boolean    @default(false)
+  passwordHash           String?
+  nickname               String
+  role                   UserRole   @default(USER)
+  status                 UserStatus @default(ACTIVE)
+  referralCode           String     @unique
+  referredById           String?
+  mfaSecret              String? // TOTP 시크릿 (AES-256-GCM 암호문)
+  mfaEnabledAt           DateTime? // null 이면 미활성 (등록 중)
+  mfaLastStep            Int? // 마지막으로 사용된 TOTP 시간 단계 (재사용 방지)
+  passwordChangeRequired Boolean    @default(false) // 임시 비밀번호(최초 관리자 등) — 변경 전에는 계정 설정 외 이용 불가
+  isTest                 Boolean    @default(false)
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
+  withdrawnAt            DateTime?
 
   referredBy       User?                   @relation("Referral", fields: [referredById], references: [id])
   referrals        User[]                  @relation("Referral")
@@ -77,6 +77,7 @@ model User {
   comments         CommunityComment[]
   chatMessages     ChatMessage[]
   aiUsage          AiUsageLog[]
+  openAlerts       OpenAlert[]
 
   @@index([status])
 }
@@ -213,6 +214,7 @@ model FavoriteCertification {
 
 enum OfferingStatus {
   draft
+  upcoming // 오픈 예정 (opensAt 에 자동 오픈, 알림 신청 가능)
   open
   closed // 모집 마감
   running
@@ -238,6 +240,7 @@ model ChallengeOffering {
   freeJoined    Int            @default(0) // 정원 카운터 (트랜잭션 내 조건부 증가)
   premiumJoined Int            @default(0)
   status        OfferingStatus @default(open)
+  opensAt       DateTime? // 오픈 예정 회차의 모집 시작 시각
   hidden        Boolean        @default(false)
   popularity    Int            @default(0)
   createdAt     DateTime       @default(now())
@@ -247,9 +250,23 @@ model ChallengeOffering {
   enrollments Enrollment[]
   passes      BoosterPass[]
   orders      Order[]
+  openAlerts  OpenAlert[]
 
   @@index([certId])
   @@index([status, recruitEnd])
+}
+
+/// 오픈 알림 신청 (회원·회차당 1건). 오픈 시 앱 알림 1회(dedupeKey) — 탈퇴 시 삭제
+model OpenAlert {
+  userId     String
+  offeringId String
+  createdAt  DateTime @default(now())
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offering ChallengeOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+
+  @@id([userId, offeringId])
+  @@index([offeringId])
 }
 
 enum EnrollmentStatus {

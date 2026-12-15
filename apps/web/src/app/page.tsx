@@ -1,11 +1,12 @@
 'use client';
 /**
  * 홈 — 데모 v3.0 Pce 와 같은 구성: 오늘 할 일 · 기획전 배너 · 인기 랭킹 · 카테고리 · 마감 임박 · 전체 챌린지(검색·정렬·필터·광고·더보기).
- * 숫자는 모두 서버 값 (D-059). 데모의 '오픈 예정' 줄은 서버에 오픈 예정 회차가 생기면 보인다 (현재 회차 상태 draft 는 비공개라 표시하지 않음).
+ * 숫자는 모두 서버 값 (D-059). '오픈 예정' 줄은 서버의 오픈 예정 회차(status=upcoming)가 있을 때만 보이고, 알림 신청은 서버에 저장된다 (D-068).
  */
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, MessageCircle, Search, SearchX } from 'lucide-react';
+import { Bell, BellRing, ChevronLeft, ChevronRight, LayoutGrid, MessageCircle, Search, SearchX } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { useAuth } from '@/lib/auth';
 import { type MyEnrollment, type Offering, recruitState, rewardOf, seats, useMemberState, usePlans } from '@/lib/challenges';
@@ -159,6 +160,51 @@ function Rail({ title, desc, children }: { title: string; desc?: string; childre
   );
 }
 
+/** 오픈 예정 카드 (데모 jce): 오픈까지 남은 날 · 오픈 알림 신청 토글 (서버 저장) */
+type Upcoming = Offering & { opensAt: string | null; openInDays: number | null };
+function UpcomingCard({ o, on, onToggle, busy }: { o: Upcoming; on: boolean; onToggle: () => void; busy: boolean }) {
+  return (
+    <article className="flex w-[200px] shrink-0 flex-col md:w-[240px]" aria-label={`${o.certName} ${o.round} 오픈 예정`}>
+      <div className="relative overflow-hidden rounded-xl">
+        <CertPhoto cert={{ id: o.certId, name: o.certName, field: o.field }} className="aspect-[4/3] w-full opacity-90" />
+        <span className="num absolute left-2 top-2 rounded-md bg-night px-2 py-0.5 text-xs font-bold text-white">{o.openInDays == null ? '오픈 예정' : o.openInDays === 0 ? '오늘 오픈' : `${o.openInDays}일 후 오픈`}</span>
+      </div>
+      <h3 className="mt-3 text-[15px] font-bold leading-snug">{o.certName}</h3>
+      <p className="text-[13px] text-ink-soft">{o.round}</p>
+      <button type="button" onClick={onToggle} disabled={busy} aria-pressed={on}
+        className={cx('mt-2 flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition disabled:opacity-60', on ? 'bg-cobalt-tint text-cobalt' : 'border border-ink-line bg-surface text-ink')}>
+        {on ? <BellRing size={15} aria-hidden /> : <Bell size={15} aria-hidden />} {on ? '알림 신청됨' : '오픈 알림 신청'}
+      </button>
+    </article>
+  );
+}
+
+function UpcomingRail() {
+  const { me } = useAuth();
+  const up = useApi<Upcoming[]>('/challenges/upcoming');
+  const mine = useApi<string[]>(me ? '/me/open-alerts' : null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const on = new Set(me ? mine.data ?? [] : []);
+  if (!up.data?.length) return null;
+  const toggle = async (id: string) => {
+    if (!me) { window.location.href = `/login?next=${encodeURIComponent('/')}`; return; }
+    const was = on.has(id); setBusy(id); setErr(null);
+    mine.setData((p) => (was ? (p ?? []).filter((x) => x !== id) : [...(p ?? []), id]));
+    try { await api(`/challenges/${id}/open-alert`, { method: was ? 'DELETE' : 'PUT' }); }
+    catch (e) { mine.setData((p) => (was ? [...(p ?? []), id] : (p ?? []).filter((x) => x !== id))); setErr(e instanceof Error ? e.message : '잠시 후 다시 시도해주세요.'); up.reload(); }
+    finally { setBusy(null); }
+  };
+  return (
+    <>
+      <Rail title="오픈 예정" desc="알림을 신청하면 오픈 때 알려드려요">
+        {up.data.map((o) => <UpcomingCard key={o.id} o={o} on={on.has(o.id)} busy={busy === o.id} onToggle={() => toggle(o.id)} />)}
+      </Rail>
+      {err && <p role="alert" className="mt-2 text-sm font-semibold text-risk">{err}</p>}
+    </>
+  );
+}
+
 export default function Home() {
   const { me } = useAuth();
   const { data, error, loading, reload } = useApi<Offering[]>('/challenges');
@@ -202,6 +248,7 @@ export default function Home() {
       <div className="mt-6 md:mt-8"><Categories value={cat} onPick={pick} /></div>
       <div className="mt-6 lg:hidden"><Ranking ranked={ranked} /></div>
       {closing.length > 0 && <Rail title="마감 임박" desc="모집 마감 7일 이내">{closing.map((o) => card(o, true))}</Rail>}
+      <UpcomingRail />
 
       <section ref={allRef} className="mt-12 scroll-mt-[calc(env(safe-area-inset-top,0px)+72px)]" aria-labelledby="all-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

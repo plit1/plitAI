@@ -35,6 +35,7 @@ const REVIEWED_PUBLIC = [
   'GET /api/v1/certifications',
   'GET /api/v1/challenges/:id',
   'GET /api/v1/challenges',
+  'GET /api/v1/challenges/upcoming', // 오픈 예정 회차 목록 (공개 카탈로그)
   'GET /api/v1/community/posts/:id',
   'GET /api/v1/community/posts',
   'GET /api/v1/health',

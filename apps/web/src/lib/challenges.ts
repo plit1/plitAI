@@ -24,6 +24,7 @@ export const seats = (o: Offering) => {
 /** 모집 상태 표시 (데모 Kh) */
 export function recruitState(o: Offering) {
   const s = seats(o), d = o.recruitDaysLeft;
+  if (o.status === 'upcoming') return { label: '오픈 예정', tone: 'mute' as const, closed: true, d };
   if (o.status === 'closed' || d < 0) return { label: '모집 마감', tone: 'mute' as const, closed: true, d };
   if (s.freeLeft === 0 && s.premiumLeft === 0) return { label: '정원 마감', tone: 'mute' as const, closed: true, d };
   if (d <= 3) return { label: d === 0 ? '오늘 마감' : `마감 임박 D-${d}`, tone: 'risk' as const, closed: false, d };

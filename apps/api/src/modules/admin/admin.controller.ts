@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/c
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { OfferingStatus, OrderStatus, Prisma, UserRole, UserStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDateString, IsEnum, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 import type { Request } from 'express';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { AppError, NotFound } from '../../common/errors';
@@ -13,6 +13,7 @@ import { DEFAULT_POLICY, FEATURES, PolicyValues } from '../policy/policy.default
 import { PolicyService } from '../policy/policy.service';
 import { AuditService } from './audit.service';
 import { MfaService } from '../auth/mfa.service';
+import { OpenAlertService } from '../challenges/open-alert.service';
 
 class UserQuery { @ApiPropertyOptional() @IsOptional() @IsString() q?: string; }
 class RoleDto { @ApiProperty({ enum: UserRole }) @IsEnum(UserRole) role: UserRole; }
@@ -37,12 +38,22 @@ class OfferingDto {
   @ApiProperty() @Type(() => Number) @IsInt() @Min(1) @Max(365) durationDays: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) freeCap?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) premiumCap?: number;
+  @ApiPropertyOptional({ enum: ['open', 'upcoming', 'draft'] }) @IsOptional() @IsIn(['open', 'upcoming', 'draft']) status?: 'open' | 'upcoming' | 'draft';
+  @ApiPropertyOptional({ description: '오픈 예정 회차의 모집 시작 시각 (status=upcoming 이면 필수)' }) @IsOptional() @IsDateString() opensAt?: string;
 }
 class OfferingPatchDto {
+  @ApiPropertyOptional() @IsOptional() @IsDateString() opensAt?: string;
   @ApiPropertyOptional({ enum: OfferingStatus }) @IsOptional() @IsEnum(OfferingStatus) status?: OfferingStatus;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) freeCap?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) premiumCap?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() hidden?: boolean;
+}
+
+/** 오픈 예정 회차는 모집 시작 시각이 있어야 하고, 모집 마감보다 앞서야 한다 */
+function checkOpensAt(status: string, opensAt: Date | null, recruitEnd: Date) {
+  if (status !== 'upcoming') return;
+  if (!opensAt) throw new AppError('OPENS_AT_REQUIRED', '오픈 예정 회차는 모집 시작 시각이 필요해요.');
+  if (opensAt >= recruitEnd) throw new AppError('OPENS_AT_AFTER_RECRUIT_END', '모집 시작은 모집 마감보다 앞서야 해요.');
 }
 
 @ApiTags('admin')
@@ -50,7 +61,7 @@ class OfferingPatchDto {
 @Roles('OPERATOR')
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService, private readonly openAlerts: OpenAlertService) {}
 
   @Get('stats')
   async stats() {
@@ -159,8 +170,10 @@ export class AdminController {
   @Post('offerings')
   async createOffering(@CurrentUser() a: AuthUser, @Body() dto: OfferingDto, @Req() req: Request) {
     const { values } = await this.policy.current();
+    const opensAt = dto.opensAt ? new Date(dto.opensAt) : null;
+    checkOpensAt(dto.status ?? 'open', opensAt, new Date(dto.recruitEnd));
     return this.prisma.$transaction(async (tx) => {
-      const o = await tx.challengeOffering.create({ data: { ...dto, recruitEnd: new Date(dto.recruitEnd), examDate: new Date(dto.examDate), freeCap: dto.freeCap ?? values.freeCapDefault, premiumCap: dto.premiumCap ?? values.premiumCapDefault } });
+      const o = await tx.challengeOffering.create({ data: { ...dto, opensAt, recruitEnd: new Date(dto.recruitEnd), examDate: new Date(dto.examDate), freeCap: dto.freeCap ?? values.freeCapDefault, premiumCap: dto.premiumCap ?? values.premiumCapDefault } });
       await this.audit.log(tx, { actorId: a.id, action: 'OFFERING_CREATE', targetType: 'ChallengeOffering', targetId: o.id, after: o, ip: req.ip });
       return o;
     });
@@ -171,8 +184,12 @@ export class AdminController {
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.challengeOffering.findUnique({ where: { id } });
       if (!before) throw NotFound('챌린지');
-      const after = await tx.challengeOffering.update({ where: { id }, data: dto });
-      await this.audit.log(tx, { actorId: a.id, action: 'OFFERING_UPDATE', targetType: 'ChallengeOffering', targetId: id, before, after, ip: req.ip });
+      const opensAt = dto.opensAt !== undefined ? new Date(dto.opensAt) : before.opensAt;
+      checkOpensAt(dto.status ?? before.status, opensAt, before.recruitEnd);
+      const after = await tx.challengeOffering.update({ where: { id }, data: { ...dto, opensAt } });
+      // 오픈 예정 → 모집 중 (관리자 수동 오픈) 이면 신청자에게 알림
+      const notified = before.status === 'upcoming' && after.status === 'open' ? await this.openAlerts.notifyOpened(tx, id) : 0;
+      await this.audit.log(tx, { actorId: a.id, action: 'OFFERING_UPDATE', targetType: 'ChallengeOffering', targetId: id, before, after: { ...after, openAlertsNotified: notified }, ip: req.ip });
       return after;
     });
   }

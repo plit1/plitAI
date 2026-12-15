@@ -49,6 +49,19 @@ async function main() {
     await prisma.challengeOffering.upsert({ where: { id: o.id as string }, create: o, update: { round: o.round, recruitEnd: o.recruitEnd, examDate: o.examDate, status: o.status } });
   }
 
+  // 오픈 예정 회차 (데모 v3.0 홈 '오픈 예정' — 2027년 2회차). 데모 콘텐츠 환경만. 참여자가 없으면 다시 넣을 때 오픈 예정·날짜를 오늘 기준으로 되돌린다
+  if (plan.demoContent) {
+    const UPCOMING: [string, number][] = [['engineer-info', 6], ['caregiver', 9], ['korean-cook', 12], ['toeic', 15], ['realtor', 21]];
+    for (const [certId, inDays] of UPCOMING) {
+      const cert = rows.find((r) => r[0] === certId); if (!cert) continue;
+      const dur = DURATION[cert[4]], id = `${certId}-2027-2`;
+      const data = { opensAt: day(base, inDays - 1), recruitEnd: day(base, inDays + 20), examDate: day(base, inDays + 20 + dur), durationDays: dur }; // base 는 내일 0시(KST) → inDays 일 후
+      const ex = await prisma.challengeOffering.findUnique({ where: { id }, select: { _count: { select: { enrollments: true } } } });
+      if (!ex) await prisma.challengeOffering.create({ data: { id, certId, round: '2027년 2회차', status: 'upcoming', freeCap: 300, premiumCap: 300, popularity: 0, ...data } });
+      else if (ex._count.enrollments === 0) await prisma.challengeOffering.update({ where: { id }, data: { status: 'upcoming', ...data } });
+    }
+  }
+
   await prisma.policyVersion.upsert({ where: { id: DEFAULT_POLICY_VERSION }, create: { id: DEFAULT_POLICY_VERSION, values: DEFAULT_POLICY as unknown as Prisma.InputJsonValue, isCurrent: true, createdBy: 'seed' }, update: {} });
   if (!(await prisma.policyVersion.findFirst({ where: { isCurrent: true } }))) await prisma.policyVersion.update({ where: { id: DEFAULT_POLICY_VERSION }, data: { isCurrent: true } });
 
