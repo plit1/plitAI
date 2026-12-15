@@ -43,6 +43,11 @@ describe('취업하기 (e2e)', () => {
     expect(d.body.match).toMatchObject({ level: 'HIGH' });
     expect(d.body.match.reasons.join(' ')).toContain('전기기사 자격증이 필수조건');
     expect(d.body.notice).toContain('가상 공고');
+    expect(d.body.match.certHit).toEqual({ certId: 'electric', kind: 'required', status: 'CLAIMED' });
+    expect(d.body.match.relKeyword).toBe('전기안전관리');
+    expect(d.body.providerJobId).toBe('d1');
+    const byCert = await http().get('/api/v1/jobs?certId=electric').expect(200);
+    expect(byCert.body.keywords).toContain('전기안전관리');
     const rec = await http().get('/api/v1/jobs/recommended').set(u.auth).expect(200);
     expect(rec.body.items[0].id).toBe(elecJob);
     expect(rec.body.items.map((j: any) => j.id)).not.toContain(cookJob);

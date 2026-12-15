@@ -72,7 +72,7 @@ export function matchJob(job: JobLike, ctx: { certs: MyCert[]; profile: JobProfi
   const d = daysLeft(job.expiresAt, now);
   if (life === 'CLOSING_SOON') reasons.push(d === 0 ? '오늘 마감되는 공고예요.' : `마감까지 ${d}일 남았어요.`);
   const level = certHit && score >= 50 ? 'HIGH' : score >= 28 ? 'MID' : 'LOW';
-  return { score, level: level as 'HIGH' | 'MID' | 'LOW', reasons, life, certHit };
+  return { score, level: level as 'HIGH' | 'MID' | 'LOW', reasons, life, certHit, relKeyword: rel?.kw ?? null };
 }
 
 /** 데모 jbSearchHit: 제목·회사·설명·근무지·직무 + 자격증 이름 */

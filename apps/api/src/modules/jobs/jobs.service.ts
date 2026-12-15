@@ -44,7 +44,7 @@ export class JobsService {
       employmentType: j.employmentType, experience: j.experience, experienceLabel: EXPERIENCE[j.experience] ?? j.experience, education: j.education, salary: j.salary,
       requiredCerts: j.requiredCerts.map((id) => ({ id, name: certName?.(id) ?? id })), preferredCerts: j.preferredCerts.map((id) => ({ id, name: certName?.(id) ?? id })),
       categories: j.categories, postedAt: j.postedAt, expiresAt: j.expiresAt, life: lifecycle(j, now), originalUrl: j.originalUrl, fetchedAt: j.fetchedAt,
-      ...(match ? { match: { score: match.score, level: match.level, reasons: match.reasons } } : {}), ...(saved === undefined ? {} : { saved }),
+      ...(match ? { match: { score: match.score, level: match.level, reasons: match.reasons, certHit: 'certHit' in match && match.certHit ? { certId: match.certHit.certId, kind: match.certHit.kind, status: match.certHit.status } : null, relKeyword: 'relKeyword' in match ? match.relKeyword : null } } : {}), ...(saved === undefined ? {} : { saved }),
     };
   }
 
@@ -72,7 +72,7 @@ export class JobsService {
     const items = list.map((j) => this.view(j, now, userId ? matchJob(j, { ...ctx, now }) : undefined, ctx.certName, userId ? savedIds.has(j.id) : undefined));
     if (q.sort === 'deadline') items.sort((a, b) => (a.expiresAt?.getTime() ?? Infinity) - (b.expiresAt?.getTime() ?? Infinity));
     else if (q.sort === 'match' && userId) items.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
-    return { items, total: items.length, regions: REGIONS, employment: EMPLOYMENT, experience: EXPERIENCE };
+    return { items, total: items.length, regions: REGIONS, employment: EMPLOYMENT, experience: EXPERIENCE, ...(q.certId ? { keywords: ctx.keywords(q.certId) } : {}) };
   }
 
   /** 맞춤 추천: 맞춤도 보통 이상, 점수순 */
@@ -87,7 +87,7 @@ export class JobsService {
     if (!j || j.status === 'ARCHIVED') throw NotFound('채용공고');
     const ctx = await this.context(userId);
     const saved = userId ? !!(await this.prisma.savedJob.findUnique({ where: { userId_jobId: { userId, jobId: id } } })) : undefined;
-    return { ...this.view(j, new Date(), userId ? matchJob(j, { ...ctx, now: new Date() }) : undefined, ctx.certName, saved), description: j.description, notice: j.isDemo ? '시연용 가상 공고예요. 실제 회사·채용이 아니에요.' : '지원은 원문 공고에서 진행해요. PLIT 은 공고 정보를 모아 보여줄 뿐 채용을 중개하지 않아요.' };
+    return { ...this.view(j, new Date(), userId ? matchJob(j, { ...ctx, now: new Date() }) : undefined, ctx.certName, saved), providerJobId: j.providerJobId, description: j.description, notice: j.isDemo ? '시연용 가상 공고예요. 실제 회사·채용이 아니에요.' : '지원은 원문 공고에서 진행해요. PLIT 은 공고 정보를 모아 보여줄 뿐 채용을 중개하지 않아요.' };
   }
 
   async setSaved(userId: string, jobId: string, on: boolean) {

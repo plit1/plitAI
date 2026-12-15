@@ -61,57 +61,60 @@ try {
 
   // 3. 취업: 준비 중 자격증 표시 → 전기기사 보유 등록 → 맞춤 공고 → 관심 저장
   await u.goto(`${WEB}/jobs/settings`);
-  await u.getByRole('listitem').filter({ hasText: '미용사(네일)' }).getByText('준비 중').waitFor();
-  await u.getByLabel('보유 자격증 추가').selectOption({ label: '전기기사' });
-  await u.getByRole('button', { name: '추가', exact: true }).first().click();
-  await u.getByText('보유(본인 입력)').waitFor();
-  await u.getByRole('button', { name: '경기' }).click();
-  await u.getByRole('button', { name: '저장' }).click();
-  await u.getByText('저장했어요. 맞춤 공고에 바로 반영돼요.').waitFor();
+  await u.locator('.jb-certlist li', { hasText: '미용사(네일)' }).getByText('준비 중', { exact: true }).waitFor();
+  await u.getByLabel('본인 신고할 자격증').selectOption({ label: '전기기사' });
+  await u.locator('form.jb-inline-add').getByRole('button', { name: '추가', exact: true }).click();
+  await u.locator('.jb-certlist li', { hasText: '전기기사' }).getByText('본인 신고', { exact: true }).waitFor();
+  await u.getByRole('button', { name: '경기', exact: true }).click();
+  await u.getByRole('button', { name: '저장하기' }).click();
+  await u.getByText('취업 희망정보를 저장했어요.').waitFor();
   await u.goto(`${WEB}/jobs`);
-  const rec = u.getByRole('region', { name: /내 자격증 맞춤 공고/ });
+  const rec = u.getByRole('region', { name: '내 자격증 맞춤 공고' });
   await rec.getByTestId('job-card').first().waitFor();
   const recCount = await rec.getByTestId('job-card').count();
-  await rec.getByTestId('job-card').first().click();
+  await rec.getByTestId('job-card').first().locator('a.jb-title').click();
   await u.waitForURL('**/jobs/**');
-  await u.getByText('맞춤 이유 (참고용)').waitFor();
+  await u.getByRole('heading', { name: '추천 이유' }).waitFor();
+  await u.locator('.jb-reasons li').first().waitFor();
   await u.getByText('시연용 가상 공고예요').waitFor();
-  await u.getByRole('button', { name: '☆ 관심 공고 저장' }).click();
-  await u.getByRole('button', { name: '★ 관심 공고 해제' }).waitFor();
+  await u.getByRole('button', { name: '관심공고 저장', exact: true }).click();
+  await u.getByRole('button', { name: '관심공고 저장됨' }).waitFor();
   await u.goto(`${WEB}/jobs/saved`);
   await u.getByTestId('job-card').first().waitFor();
   await u.goto(`${WEB}/jobs/cert/electric`);
-  await u.getByRole('heading', { name: '전기기사 관련 공고' }).waitFor();
+  await u.getByRole('heading', { name: '전기기사 관련 직무 및 채용공고' }).waitFor();
   await u.getByTestId('job-card').first().waitFor();
   step(3, `취업: 보유 자격증 등록 → 맞춤 공고 ${recCount}건 → 상세 맞춤 이유·데모 고지 → 관심 저장, 자격증별 공고`);
 
   // 4. 창업: 네일 자격증 → 추천 업종 네일숍 → 경기 수원 준비 단계 저장 → 맞춤 지원사업 → 로드맵 2단계 → 지역 재단 강조
   await u.goto(`${WEB}/startup`);
-  await u.getByText('자격증 기반 추천 업종:').waitFor();
-  await u.getByText('네일숍', { exact: true }).first().waitFor();
+  await u.getByText(/자동 추천 · 네일숍 —/).waitFor();
+  await u.getByRole('button', { name: '네일', exact: true, pressed: true }).waitFor();
   await u.getByLabel('시·도').selectOption('경기');
   await u.getByLabel('시·군·구').fill('수원시');
-  await u.getByRole('button', { name: '준비', exact: true }).click();
-  await u.getByRole('button', { name: '저장' }).click();
-  await u.getByText('저장했어요. 지원사업 맞춤도에 반영돼요.').waitFor();
-  await u.getByText('네일숍 창업 전 확인할 것').waitFor();
+  await u.getByRole('radio', { name: '준비', exact: true }).click();
+  await u.getByRole('button', { name: '저장하기' }).click();
+  await u.getByText('창업 희망정보를 저장했어요. 추천이 새 조건으로 바뀌었어요.').waitFor();
+  await u.getByText('경기신보').waitFor();
   await u.getByTestId('program-card').first().waitFor();
   await u.screenshot({ path: `${OUT}/p6-startup.png`, fullPage: true });
   await u.goto(`${WEB}/startup/roadmap`);
+  await u.getByText('네일숍 확인할 항목 (예시)').waitFor();
   await u.getByLabel(/목표 업종·지역 설정/).check();
-  await u.getByTestId('roadmap-progress').getByText('1/6 단계 완료').waitFor();
+  await u.getByTestId('roadmap-progress').getByText(/1\/6 단계 완료/).waitFor();
   await u.getByLabel(/^2\./).check();
-  await u.getByTestId('roadmap-progress').getByText('2/6 단계 완료').waitFor();
+  await u.getByTestId('roadmap-progress').getByText(/2\/6 단계 완료/).waitFor();
   const saved = sql(`SELECT roadmap::text FROM "StartupProfile" p JOIN "User" x ON x.id=p."userId" WHERE x.email='p6${stamp}@test.plit'`);
   if (!saved.includes('"goal": true')) throw new Error('로드맵 DB 미저장: ' + saved);
   await u.goto(`${WEB}/startup/programs`);
-  await u.getByTestId('program-card').first().click();
-  await u.getByRole('button', { name: '☆ 관심 사업 저장' }).click();
-  await u.getByRole('button', { name: '★ 관심 해제' }).waitFor();
+  await u.getByTestId('program-card').first().getByRole('link', { name: '상세보기' }).click();
+  await u.getByRole('button', { name: '관심 공고 저장' }).click();
+  await u.getByRole('button', { name: '관심 공고 저장됨' }).waitFor();
   await u.goto(`${WEB}/startup/funds`);
-  await u.getByText('경기 · 내 지역').waitFor();
+  await u.getByTestId('sinbo-card').getByText('경기신용보증재단').waitFor();
+  await u.getByTestId('sinbo-card').getByText('· 내 지역').waitFor();
   await u.goto(`${WEB}/startup/partners`);
-  await u.getByRole('note').getByText('예시').waitFor();
+  await u.getByRole('note').filter({ hasText: '상담 신청을 받지 않고' }).getByText('예시', { exact: true }).waitFor();
   step(4, '창업: 추천 업종(네일숍) → 프로필 저장 → 맞춤 지원사업 → 로드맵 2/6 DB 저장 → 관심 사업 → 지역 재단 강조 → 파트너 예시 고지');
 
   // 5. 관리자: 지원사업 등록(원문 https) → 사용자 목록 노출 → 숨김, 취업 공고·공급자 상태
@@ -130,7 +133,7 @@ try {
   await a.getByText('지원사업을 등록했어요.').waitFor();
   const pid = sql(`SELECT id FROM "StartupProgram" WHERE title='E2E 운영 지원사업 ${stamp}'`);
   await u.goto(`${WEB}/startup/programs/${pid}`);
-  await u.getByRole('link', { name: '원문 공고 보기 ↗' }).waitFor();
+  await u.getByRole('link', { name: '공식 공고 원문 보기' }).waitFor();
   await a.getByRole('row', { name: new RegExp(`E2E 운영 지원사업 ${stamp}`) }).getByRole('button', { name: '숨김' }).click();
   await a.getByText('상태를 바꿨어요.').waitFor();
   await u.reload();
@@ -146,6 +149,8 @@ try {
   // 6. 모바일 레이아웃
   const m = await newPage({ ...devices['iPhone 13'] });
   await m.goto(`${WEB}/jobs`);
+  await m.getByText('로그인하면 내 자격증 기준으로 공고를 골라드려요').waitFor();
+  await m.getByRole('tab', { name: '신입·주니어' }).click();
   await m.getByTestId('job-card').first().waitFor();
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   if (overflow) throw new Error('모바일 가로 스크롤 발생');
