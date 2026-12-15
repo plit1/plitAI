@@ -245,8 +245,15 @@ export default function ChallengeDetail() {
           <h1 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-4xl">{c.name}</h1>
           <p className="mt-2 text-[15px] text-ink-soft md:text-base">{c.tagline}</p>
           <div className="mt-6">
+            {d.status === 'upcoming' ? (
+              <div aria-label="오픈 일정">
+                <div className="flex items-baseline gap-2">{d.openInDays == null ? <span className="text-[32px] font-extrabold leading-none text-cobalt">오픈 예정</span> : d.openInDays === 0 ? <span className="text-[44px] font-extrabold leading-none text-cobalt">오늘</span> : <Num value={d.openInDays} unit="일" className="text-[44px] text-cobalt" />}<span className="font-semibold text-ink-soft">{d.openInDays === 0 ? '모집 시작' : '후 모집 시작'}</span></div>
+                {d.opensAt && <p className="mt-2 text-sm font-semibold text-ink-soft">{dateLabel(d.opensAt)} 0시에 모집이 열려요</p>}
+              </div>
+            ) : (<>
             <div className="flex items-baseline gap-2"><Num value={s.pct} unit="%" className={cx('text-[44px]', l.closed ? 'text-ink-mute' : 'text-cobalt')} /><span className="font-semibold text-ink-soft">모집</span></div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10" aria-hidden><div className={cx('h-full', l.closed ? 'bg-ink-mute' : 'bg-cobalt')} style={{ width: `${s.pct}%` }} /></div>
+            </>)}
             <dl className="mt-4 grid grid-cols-3 divide-x divide-ink-line text-center">
               <div><dt className="text-xs text-ink-mute">참여</dt><dd className="num mt-1 text-xl font-extrabold">{s.total.toLocaleString()}<span className="font-sans text-sm font-bold">명</span></dd></div>
               <div><dt className="text-xs text-ink-mute">남은 기간</dt><dd className="num mt-1 text-xl font-extrabold">{d.status === 'upcoming' ? '오픈 전' : l.closed ? '종료' : l.d === 0 ? '오늘' : `${l.d}일`}</dd></div>
@@ -254,6 +261,7 @@ export default function ChallengeDetail() {
             </dl>
           </div>
           <dl className="mt-6 space-y-2 border-t border-ink-line pt-5 text-sm">
+            {d.status === 'upcoming' && d.opensAt && <div className="flex gap-3"><dt className="w-20 shrink-0 text-ink-mute">모집 시작</dt><dd className="font-semibold text-cobalt">{dateLabel(d.opensAt)} 0시</dd></div>}
             <div className="flex gap-3"><dt className="w-20 shrink-0 text-ink-mute">모집 마감</dt><dd className="font-semibold">{dateLabel(d.recruitEnd)} 23:59</dd></div>
             <div className="flex gap-3"><dt className="w-20 shrink-0 text-ink-mute">{c.challengeType === 'completion' ? '목표 이수일' : '시험일'}</dt><dd className="font-semibold">{dateLabel(d.examDate)}</dd></div>
             <div className="flex gap-3"><dt className="w-20 shrink-0 text-ink-mute">진행</dt><dd className="font-semibold">{d.durationDays}일 · {CHALLENGE_TYPE[c.challengeType]}</dd></div>

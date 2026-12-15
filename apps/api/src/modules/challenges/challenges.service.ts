@@ -27,7 +27,7 @@ export class ChallengesService {
     const now = new Date();
     return {
       id: o.id, certId: o.certId, certName: o.cert.name, field: o.cert.field, tagline: o.cert.tagline, difficulty: o.cert.difficulty, challengeType: o.cert.challengeType, round: o.round, status: this.effectiveStatus(o, now),
-      recruitEnd: o.recruitEnd, examDate: o.examDate, durationDays: o.durationDays, opensAt: o.opensAt,
+      recruitEnd: o.recruitEnd, examDate: o.examDate, durationDays: o.durationDays, opensAt: o.opensAt, openInDays: o.opensAt ? Math.max(0, daysBetween(now, o.opensAt)) : null,
       recruitDaysLeft: daysBetween(now, o.recruitEnd), examDaysLeft: daysBetween(now, o.examDate),
       free: { cap: o.freeCap, joined: o.freeJoined, remaining: Math.max(0, o.freeCap - o.freeJoined) },
       premium: { cap: o.premiumCap, joined: o.premiumJoined, remaining: Math.max(0, o.premiumCap - o.premiumJoined) },

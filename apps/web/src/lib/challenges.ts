@@ -6,7 +6,7 @@ import { useAuth } from './auth';
 
 export interface Offering {
   id: string; certId: string; certName: string; field: string; tagline: string; difficulty: number; challengeType: string;
-  round: string; status: string; recruitEnd: string; examDate: string; durationDays: number; recruitDaysLeft: number; examDaysLeft: number;
+  round: string; status: string; recruitEnd: string; examDate: string; opensAt?: string | null; openInDays?: number | null; durationDays: number; recruitDaysLeft: number; examDaysLeft: number;
   free: { cap: number; joined: number; remaining: number }; premium: { cap: number; joined: number; remaining: number }; popularity: number;
 }
 export interface MyEnrollment {

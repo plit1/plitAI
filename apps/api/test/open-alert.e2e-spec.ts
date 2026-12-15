@@ -30,6 +30,7 @@ describe('오픈 예정 회차 · 오픈 알림 신청 (e2e)', () => {
     const up = (await http().get('/api/v1/challenges/upcoming').expect(200)).body;
     expect(up.map((o: any) => o.id)).toEqual(['is-up-2', 'is-up-1']);
     expect(up[0]).toMatchObject({ status: 'upcoming', openInDays: 3, free: { joined: 0 } });
+    expect((await http().get('/api/v1/challenges/is-up-1').expect(200)).body).toMatchObject({ status: 'upcoming', openInDays: 7 }); // 상세: 'N일 후 모집 시작'
     const u = await signup(app);
     expect((await http().post('/api/v1/challenges/is-up-1/join').set(u.auth).send({ plan: 'FREE' }).expect(400)).body.code).toBe('RECRUIT_CLOSED');
   });

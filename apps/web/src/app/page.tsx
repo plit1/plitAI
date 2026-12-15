@@ -161,7 +161,7 @@ function Rail({ title, desc, children }: { title: string; desc?: string; childre
 }
 
 /** 오픈 예정 카드 (데모 jce): 오픈까지 남은 날 · 오픈 알림 신청 토글 (서버 저장) */
-type Upcoming = Offering & { opensAt: string | null; openInDays: number | null };
+type Upcoming = Offering;
 function UpcomingCard({ o, on, onToggle, busy }: { o: Upcoming; on: boolean; onToggle: () => void; busy: boolean }) {
   return (
     <article className="flex w-[200px] shrink-0 flex-col md:w-[240px]" aria-label={`${o.certName} ${o.round} 오픈 예정`}>

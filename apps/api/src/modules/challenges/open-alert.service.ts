@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { AppError, NotFound } from '../../common/errors';
 import { PrismaService, Tx } from '../../common/prisma.service';
-import { daysBetween, kstDate } from '../../common/time';
+import { kstDate } from '../../common/time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ChallengesService } from './challenges.service';
 
@@ -23,11 +23,10 @@ export class OpenAlertService implements OnModuleInit, OnModuleDestroy {
 
   /** 공개 목록: 오픈 예정 회차 (오픈일 가까운 순) */
   async upcoming() {
-    const now = new Date();
     const rows = await this.prisma.challengeOffering.findMany({
       where: { status: 'upcoming', hidden: false }, include: { cert: true }, orderBy: [{ opensAt: { sort: 'asc', nulls: 'last' } }, { popularity: 'desc' }], take: 20,
     });
-    return rows.map((o) => ({ ...this.challenges.view(o), opensAt: o.opensAt, openInDays: o.opensAt ? Math.max(0, daysBetween(now, o.opensAt)) : null }));
+    return rows.map((o) => this.challenges.view(o));
   }
 
   async mine(userId: string) {

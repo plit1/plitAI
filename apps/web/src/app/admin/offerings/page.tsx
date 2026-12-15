@@ -7,6 +7,7 @@ import { AdminError, AdminShell, fmtDate } from '@/components/admin';
 
 interface O { id: string; certId: string; certName: string; round: string; status: string; opensAt: string | null; recruitEnd: string; examDate: string; free: { cap: number; joined: number }; premium: { cap: number; joined: number } }
 const STATUSES = ['draft', 'upcoming', 'open', 'closed', 'running', 'ended', 'cancelled'];
+const STATUS_LABEL: Record<string, string> = { draft: '비공개', upcoming: '오픈 예정', open: '모집 중', closed: '모집 마감', running: '진행 중', ended: '종료', cancelled: '취소' };
 
 export default function Offerings() {
   const [status, setStatus] = useState<'open' | 'upcoming' | 'closed'>('open');
@@ -42,8 +43,8 @@ export default function Offerings() {
                 <td className="p-2">{o.opensAt && o.status === 'upcoming' && <p className="text-gold">오픈 {fmtDate(o.opensAt)}</p>}{fmtDate(o.recruitEnd)}</td><td className="p-2">{fmtDate(o.examDate)}</td>
                 <td className="p-2">{o.free.joined}/{o.free.cap}</td><td className="p-2">{o.premium.joined}/{o.premium.cap}</td>
                 <td className="p-2"><label className="sr-only" htmlFor={`st-${o.id}`}>{o.id} 상태</label>
-                  <select id={`st-${o.id}`} className="rounded border border-ink-line bg-surface p-1" value={o.status} onChange={(e) => { if (window.confirm(`${o.id} 상태를 ${e.target.value} 로 바꿀까요?`)) run(() => api(`/admin/offerings/${o.id}`, { method: 'PATCH', json: { status: e.target.value } }), '상태 변경'); }}>
-                    {STATUSES.map((s) => <option key={s}>{s}</option>)}</select> {o.status === 'cancelled' && <Badge tone="risk">취소</Badge>}</td>
+                  <select id={`st-${o.id}`} className="rounded border border-ink-line bg-surface p-1" value={o.status} onChange={(e) => { if (window.confirm(`${o.id} 상태를 '${STATUS_LABEL[e.target.value] ?? e.target.value}'(으)로 바꿀까요?`)) run(() => api(`/admin/offerings/${o.id}`, { method: 'PATCH', json: { status: e.target.value } }), '상태 변경'); }}>
+                    {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select> {o.status === 'cancelled' && <Badge tone="risk">취소</Badge>}</td>
                 <td className="p-2"><button className="text-cobalt underline" onClick={() => { const v = window.prompt('스터디룸 종료 일시 (YYYY-MM-DD HH:mm, 비우면 예약 취소). 종료 후 7일 읽기 전용 → 채팅 삭제', ''); if (v === null) return; const closeAt = v.trim() ? new Date(v.trim().replace(' ', 'T') + ':00+09:00').toISOString() : null; run(() => api(`/admin/study-rooms/${o.id}`, { method: 'PATCH', json: { closeAt } }), closeAt ? `${o.id} 스터디룸 종료 예약` : `${o.id} 종료 예약 취소`); }}>종료 설정</button></td>
               </tr>
             ))}</tbody>

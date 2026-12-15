@@ -98,6 +98,13 @@ try {
   await admin.getByLabel('시험일').fill('2027-05-01');
   await admin.getByRole('button', { name: '회차 개설' }).click();
   await admin.getByText(`회차 ${offeringId} 개설`).waitFor();
+  // 상태 칸은 한글 이름으로 표시 (값은 그대로 open)
+  const stOpts = await admin.locator(`#st-${offeringId} option`).allInnerTexts();
+  if (!stOpts.includes('모집 중') || !stOpts.includes('오픈 예정') || stOpts.some((t) => /^[a-z]+$/.test(t))) throw new Error(`회차 상태가 한글로 표시되지 않음: ${stOpts}`);
+  await admin.getByRole('button', { name: '오픈 예정', exact: true }).click();
+  await admin.locator('#st-engineer-info-2027-2').waitFor();
+  if ((await admin.locator('#st-engineer-info-2027-2').evaluate((el) => el.selectedOptions[0].text)) !== '오픈 예정') throw new Error('오픈 예정 회차 상태 표시 오류');
+  await admin.getByRole('button', { name: '모집 중', exact: true }).click();
   await admin.goto(`${WEB}/admin/open-run`);
   answer(offeringId);
   await admin.locator('li', { hasText: '보세사' }).getByRole('button', { name: '회차 연결' }).click();
@@ -143,11 +150,16 @@ try {
   if ((await b.getByRole('heading', { name: /전체 챌린지/ }).count()) && (await b.locator('section[aria-labelledby="all-title"]').getByText('2027년 2회차').count())) throw new Error('오픈 예정 회차가 전체 챌린지에 섞여 보임');
   await up.getByRole('button', { name: '알림 신청됨' }).click();
   await up.getByRole('button', { name: '오픈 알림 신청', pressed: false }).waitFor();
+  // 오픈 예정 상세: 'N일 후 모집 시작' + 모집 시작일 (모집률 % 대신)
+  await b.goto(`${WEB}/challenges/engineer-info-2027-2`);
+  await b.getByLabel('오픈 일정').getByText('후 모집 시작').waitFor();
+  await b.getByText('0시에 모집이 열려요').waitFor();
+  await b.getByRole('term').filter({ hasText: '모집 시작' }).waitFor();
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(`${WEB}/`);
   await guest.getByRole('region', { name: '오픈 예정' }).getByRole('button', { name: '오픈 알림 신청' }).first().click();
   await guest.waitForURL(/\/login/);
-  step(10, '홈 오픈 예정: 남은 날 표시 → 알림 신청 → 새로고침 유지 → 해제, 전체 목록 미포함, 비로그인은 로그인으로');
+  step(10, '홈 오픈 예정: 남은 날 표시 → 알림 신청 → 새로고침 유지 → 해제, 상세는 모집 시작일 표시, 전체 목록 미포함, 비로그인은 로그인으로');
 
   // 모바일
   const m = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
