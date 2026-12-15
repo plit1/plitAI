@@ -197,7 +197,7 @@ export default function ChallengeDetail() {
   const startup = useApi<{ industry?: string; name?: string }>(d ? `/startup/cert/${d.certId}` : null);
   const reviews = useApi<{ items: Post[] }>(d ? `/community/posts?certId=${d.certId}&category=${encodeURIComponent('합격 후기')}` : null);
   const [pass, setPass] = useState<Pass | null>(null);
-  useEffect(() => { if (me) api<Pass[]>('/me/passes').then((ps) => setPass(ps.find((p) => p.offeringId === id && p.status === 'ACTIVE' && new Date(p.expiresAt) > new Date()) ?? null)).catch(() => undefined); }, [me, id]);
+  useEffect(() => { if (me) api<Pass[]>('/payments/me/passes').then((ps) => setPass(ps.find((p) => p.offeringId === id && p.status === 'ACTIVE' && new Date(p.expiresAt) > new Date()) ?? null)).catch(() => undefined); }, [me, id]);
   const [plan, setPlan] = useState<PlanId>('PREMIUM');
   const [tab, setTab] = useState<TabId>('story');
   const refs = useRef<Record<TabId, HTMLElement | null>>({ story: null, schedule: null, reviews: null, team: null });

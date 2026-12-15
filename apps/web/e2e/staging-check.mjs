@@ -184,11 +184,14 @@ try {
   console.log(`\nSTAGING CHECK PASSED (${MODE}, ${results.length}개 항목)`);
 } catch (e) {
   console.error(`\nSTAGING CHECK FAILED: ${e.message.split('\n')[0]}`);
+  const why = e.message.split('\n').filter((l) => /intercepts|not visible|not enabled|waiting for|resolved to/.test(l)).slice(0, 6);
+  if (why.length) console.error(`  상세:\n    ${why.join('\n    ')}`);
   for (const [i, p] of pages.entries()) {
     try {
       console.error(`  화면${i + 1}: ${p.url()}`);
       const alerts = await p.locator('[role=alert]').allInnerTexts();
       if (alerts.length) console.error(`    안내 문구: ${alerts.join(' / ')}`);
+      console.error(`    본문: ${(await p.locator('main').innerText({ timeout: 2000 }).catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`);
       await p.screenshot({ path: `${OUT}/failure-${i + 1}.png`, fullPage: true });
     } catch { /* ignore */ }
   }
