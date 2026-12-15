@@ -86,18 +86,19 @@ try {
   ok('Q4', '로그인 없이 내 정보·관리자 API 접근 → 401 차단');
 
   const p = await newPage();
-  await p.goto(`${WEB}/finder`);
-  await p.getByRole('heading', { level: 2 }).first().waitFor({ timeout: 30000 });
-  const adCards = await p.getByTestId('ad-card').count();
-  const cards = (await p.locator('ul[aria-label^="검색 결과"] > li').count()) - adCards;
-  if (cards < 10 || adCards < 1) fail(`자격증 찾기 화면 이상: 카드 ${cards}, 광고 ${adCards}`);
+  await p.goto(`${WEB}/`); // v3.0 홈: 전체 챌린지 카드 + 광고 카드
+  const all = p.locator('section[aria-labelledby="all-title"] .grid');
+  await all.getByTestId('ad-card').first().waitFor({ timeout: 30000 });
+  const adCards = await all.getByTestId('ad-card').count();
+  const cards = (await all.locator(':scope > *').count()) - adCards;
+  if (cards < 10 || adCards < 1) fail(`홈 전체 챌린지 이상: 카드 ${cards}, 광고 ${adCards}`);
   const asset = await p.evaluate(() => [...document.querySelectorAll('script[src*="/_next/static/"]')].map((s) => s.src)[0]);
   if (asset) {
     const a = await fetch(asset, { headers: EXTRA });
     if (a.status !== 200) fail(`정적 파일 응답 ${a.status}`);
   }
-  await p.screenshot({ path: `${OUT}/finder.png`, fullPage: false });
-  ok('Q5', `자격증 찾기 화면 (카드 ${cards}개, 광고 ${adCards}개), 정적 파일 정상`);
+  await p.screenshot({ path: `${OUT}/home.png`, fullPage: false });
+  ok('Q5', `홈 전체 챌린지 (카드 ${cards}개, 광고 ${adCards}개), 정적 파일 정상`);
 
   const m = await newPage({ ...devices['iPhone 13'] });
   await m.goto(`${WEB}/`);
