@@ -27,7 +27,7 @@ interface Mate { adopted: boolean; pet: { species: 'DOG' | 'CAT'; name: string; 
 
 const MENU: [string, string][] = [
   ['내 챌린지', '/my-challenges'], ['플릿 부스터 패스 · 결제 내역', '/my/passes'], ['AI 부스터 분석', '/ai'], ['포인트 내역', '/my/points'],
-  ['내 쿠폰', '/mall/coupons'], ['친구 초대', '/referral'], ['계정 설정', '/my/account'],
+  ['내 쿠폰', '/mall/coupons'], ['플릿 소개', '/about'], ['친구 초대', '/referral'], ['계정 설정', '/my/account'],
 ];
 
 function JobsCard({ j }: { j: Summary['jobs'] }) {
