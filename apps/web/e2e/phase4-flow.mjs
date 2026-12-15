@@ -80,6 +80,25 @@ try {
   await b.screenshot({ path: `${OUT}/p4-study-room.png`, fullPage: true });
   step(5, '스터디룸 실시간 전달(A→B) + 연락처 메시지 서버 차단');
 
+  // 5-1. 전역 스터디룸 채팅 위젯 (데모 SgcGlobalStudyChatWidget): 넓은 화면 사이드바 · 접으면 안 읽음 배지 · 위젯에서 보내기
+  await b.setViewportSize({ width: 1366, height: 860 });
+  await b.goto(`${WEB}/my`);
+  const side = b.getByRole('complementary', { name: '스터디룸 채팅 사이드바' });
+  await side.getByText('오늘 인간공학 같이 끝내요!').waitFor();
+  await side.getByRole('button', { name: '채팅 사이드바 접기' }).click();
+  await b.getByRole('button', { name: '스터디룸 채팅 열기', exact: true }).waitFor();
+  await a.waitForTimeout(2100); // 서버 채팅 속도 제한(2초 간격)
+  await a.getByLabel('메시지').fill('위젯 배지 확인용 메시지');
+  await a.getByRole('button', { name: '보내기' }).click();
+  await a.getByText('위젯 배지 확인용 메시지').waitFor();
+  await b.getByRole('button', { name: '스터디룸 채팅 열기 · 안 읽은 메시지 1개' }).click();
+  await side.getByText('위젯 배지 확인용 메시지').waitFor();
+  await side.getByRole('textbox', { name: '스터디룸 메시지' }).fill('위젯에서 답장해요');
+  await side.getByRole('textbox', { name: '스터디룸 메시지' }).press('Enter');
+  await a.getByText('위젯에서 답장해요').waitFor({ timeout: 5000 });
+  if (await a.locator('[data-sgc-root]').count()) throw new Error('전용 스터디룸 화면에서 위젯이 겹쳐 보임');
+  step('5-1', '전역 채팅 위젯: 사이드바 수신·접기 → 안 읽음 배지 1 → 열어서 읽음 → 위젯에서 보내기 → 스터디룸 화면 수신');
+
   // 6. 스터디룸 글: 공개 고지 확인 → 전체 커뮤니티 노출
   await a.getByRole('tab', { name: '게시판' }).click();
   await a.getByRole('button', { name: '글쓰기' }).click();

@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { onUnreadChanged } from '@/lib/notify';
 import { dismissToast, subscribeToasts, type Toast } from '@/lib/toast';
+import { StudyChatWidget } from './study-chat';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
@@ -231,7 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const unread = useUnread();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
   return (
-    <div className="min-h-full">
+    <div id="app-root" className="min-h-full">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-surface focus:p-3">본문으로 바로가기</a>
       <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 border-b border-ink-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-app items-center gap-6 px-4 md:h-16 md:px-8">
@@ -277,6 +278,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
       <StudyPill />
+      <StudyChatWidget />
       <Toasts />
     </div>
   );
