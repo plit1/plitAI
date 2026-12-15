@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright');
 const WEB = (process.env.WEB || 'http://localhost:3000').replace(/\/$/, '');
 const MODE = process.env.MODE || 'quick';
 const OUT = process.env.SHOTS || 'e2e/screenshots/staging';
-const ROOM = process.env.ROOM || 'industrial-safety-2027-1';
+let ROOM = process.env.ROOM || ''; // 비우면 모집 중인 회차를 API 로 고른다 (스테이징 데이터 날짜가 지나도 점검 가능)
 const EXTRA = process.env.ORIGIN_HEADER ? { 'X-Origin-Verify': process.env.ORIGIN_HEADER } : {}; // 로컬 리허설용 (CloudFront 대신)
 const HTTPS = WEB.startsWith('https://');
 mkdirSync(OUT, { recursive: true });
@@ -109,6 +109,13 @@ try {
 
   // ── 전체 점검 (점검용 회원 생성) ──
   if (MODE === 'full') {
+    if (!ROOM) {
+      const list = (await api('/challenges')).body ?? [];
+      const pick = list.find((o) => o.id === 'industrial-safety-2027-1' && o.status === 'open' && o.recruitDaysLeft >= 1 && o.free.remaining > 0 && o.premium.remaining > 0)
+        ?? list.find((o) => o.status === 'open' && o.recruitDaysLeft >= 1 && o.free.remaining > 0 && o.premium.remaining > 0);
+      if (!pick) fail('모집 중이고 자리가 남은 챌린지가 없어요 (스테이징 기본 데이터 확인 필요)');
+      ROOM = pick.id; console.log(`  점검 회차: ${ROOM}`);
+    }
     const stamp = `${Date.now()}`;
     const signup = async (page, tag) => {
       await page.goto(`${WEB}/signup`); await page.waitForLoadState('networkidle');
