@@ -6,12 +6,16 @@ import { checkText } from '../../common/text-filter';
 import { kstDate } from '../../common/time';
 import { ModerationService } from './moderation.service';
 
-export const CATEGORIES = ['질문', '응원', '학습 기록', '합격 후기'] as const;
+export const CATEGORIES = ['질문', '응원', '학습 기록', '합격 후기', '자료·팁', '스터디 모집'] as const;
+/** 커뮤니티 글쓰기용 / 스터디룸 글쓰기용 (데모 A2 · SR_POST_CATS) — 서버는 둘 다 허용 */
+export const COMMUNITY_CATEGORIES = ['질문', '응원', '학습 기록', '합격 후기'] as const;
+export const ROOM_CATEGORIES = ['질문', '자료·팁', '스터디 모집', '응원'] as const;
+export type PostSort = 'recent' | 'popular' | 'comments';
 export const POST_RULES = { titleMin: 2, titleMax: 60, bodyMin: 5, bodyMax: 2000, commentMax: 500, pageSize: 20 };
 /** 스터디룸 글이 전체 커뮤니티에 공개된다는 고지 (데모 PB_NOTICE) — 문구 변경 시 버전 올림 → 재확인 필요 */
 export const ROOM_POST_NOTICE = { version: '2026-10-v1', text: '이 게시글은 작성 즉시 플릿 전체 커뮤니티에도 공개됩니다. 채팅은 공유되지 않습니다.' };
 
-const postSelect = { id: true, category: true, title: true, body: true, certId: true, origin: true, roomId: true, isPublic: true, likeCount: true, viewCount: true, commentCount: true, createdAt: true, authorId: true, author: { select: { nickname: true } } } satisfies Prisma.CommunityPostSelect;
+const postSelect = { id: true, category: true, title: true, body: true, certId: true, origin: true, roomId: true, isPublic: true, likeCount: true, viewCount: true, commentCount: true, editedAt: true, createdAt: true, authorId: true, author: { select: { nickname: true } } } satisfies Prisma.CommunityPostSelect;
 
 @Injectable()
 export class CommunityService {
@@ -33,28 +37,36 @@ export class CommunityService {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
-  private shape(p: Prisma.CommunityPostGetPayload<{ select: typeof postSelect }>, names: Map<string, string>, viewerId?: string, liked = false) {
+  /** 스터디룸 글의 회차 이름 (데모 PbOrigin roundLabel) */
+  private async roundNames(ids: (string | null)[]) {
+    const list = [...new Set(ids.filter((x): x is string => !!x))];
+    const rows = list.length ? await this.prisma.challengeOffering.findMany({ where: { id: { in: list } }, select: { id: true, round: true } }) : [];
+    return new Map(rows.map((r) => [r.id, r.round]));
+  }
+
+  private shape(p: Prisma.CommunityPostGetPayload<{ select: typeof postSelect }>, names: Map<string, string>, viewerId?: string, liked = false, rounds?: Map<string, string>) {
     const { author, authorId, ...rest } = p;
-    return { ...rest, author: author.nickname, mine: viewerId === authorId, authorId, liked, certName: p.certId ? names.get(p.certId) ?? null : null };
+    return { ...rest, author: author.nickname, mine: viewerId === authorId, authorId, liked, certName: p.certId ? names.get(p.certId) ?? null : null, roundLabel: p.origin === 'STUDY_ROOM' && p.roomId ? rounds?.get(p.roomId) ?? null : null };
   }
 
   /** 전체 커뮤니티 목록: 공개·정상 글만, 내가 신고한 글·차단한 사람 글 제외 */
-  async list(viewerId: string | undefined, q: { category?: string; q?: string; certId?: string; roomId?: string; sort?: 'recent' | 'popular'; cursor?: string }) {
+  async list(viewerId: string | undefined, q: { category?: string; q?: string; certId?: string; roomId?: string; origin?: 'COMMUNITY' | 'STUDY_ROOM'; sort?: PostSort; cursor?: string }) {
     const hidden = await this.moderation.hiddenFor(viewerId);
     const where: Prisma.CommunityPostWhereInput = { status: 'VISIBLE', ...(q.roomId ? { roomId: q.roomId } : { isPublic: true }) };
     if (q.category) where.category = q.category;
     if (q.certId) where.certId = q.certId;
+    if (q.origin) where.origin = q.origin;
     if (q.q) where.OR = [{ title: { contains: q.q, mode: 'insensitive' } }, { body: { contains: q.q, mode: 'insensitive' } }];
     if (hidden.targetIds.size || hidden.authorIds.size) where.AND = [{ id: { notIn: [...hidden.targetIds] } }, { authorId: { notIn: [...hidden.authorIds] } }];
     const rows = await this.prisma.communityPost.findMany({
       where, select: postSelect, take: POST_RULES.pageSize + 1,
-      orderBy: q.sort === 'popular' ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: q.sort === 'popular' ? [{ likeCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] : q.sort === 'comments' ? [{ commentCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
       ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
     });
     const page = rows.slice(0, POST_RULES.pageSize);
     const likes = viewerId ? new Set((await this.prisma.postLike.findMany({ where: { userId: viewerId, postId: { in: page.map((p) => p.id) } } })).map((l) => l.postId)) : new Set<string>();
-    const names = await this.certNames(page.map((p) => p.certId));
-    return { items: page.map((p) => ({ ...this.shape(p, names, viewerId, likes.has(p.id)), body: p.body.slice(0, 140) })), nextCursor: rows.length > POST_RULES.pageSize ? page[page.length - 1].id : null };
+    const [names, rounds] = await Promise.all([this.certNames(page.map((p) => p.certId)), this.roundNames(page.map((p) => p.roomId))]);
+    return { items: page.map((p) => ({ ...this.shape(p, names, viewerId, likes.has(p.id), rounds), body: p.body.slice(0, 140) })), nextCursor: rows.length > POST_RULES.pageSize ? page[page.length - 1].id : null };
   }
 
   /** 상세: 회원은 1인 1일 1회 조회수 반영. 비공개(스터디룸 전용) 글은 참여자만 */
@@ -69,10 +81,10 @@ export class CommunityService {
     const hidden = await this.moderation.hiddenFor(viewerId);
     const comments = await this.prisma.communityComment.findMany({ where: { postId: id, status: { not: 'HIDDEN' } }, orderBy: { createdAt: 'asc' }, include: { author: { select: { nickname: true } } } });
     const liked = viewerId ? !!(await this.prisma.postLike.findUnique({ where: { postId_userId: { postId: id, userId: viewerId } } })) : false;
-    const names = await this.certNames([p.certId]);
+    const [names, rounds] = await Promise.all([this.certNames([p.certId]), this.roundNames([p.roomId])]);
     const { status: _s, ...post } = p;
     return {
-      ...this.shape(post, names, viewerId, liked),
+      ...this.shape(post, names, viewerId, liked, rounds),
       comments: comments.filter((c) => !hidden.targetIds.has(c.id) && !hidden.authorIds.has(c.authorId)).map((c) => ({
         id: c.id, authorId: c.authorId, author: c.status === 'DELETED' ? '' : c.author.nickname, body: c.status === 'DELETED' ? '' : c.body,
         deleted: c.status === 'DELETED', mine: c.authorId === viewerId, createdAt: c.createdAt,
@@ -91,6 +103,17 @@ export class CommunityService {
       data: { authorId, category: dto.category, ...v, certId, origin: room ? 'STUDY_ROOM' : 'COMMUNITY', roomId: room?.roomId ?? null, isPublic: room ? room.isPublic : true },
     });
     return { id: p.id, isPublic: p.isPublic, origin: p.origin };
+  }
+
+  /** 내 글 수정: 제목·본문·유형만. 같은 길이·텍스트 규칙 */
+  async update(userId: string, id: string, dto: { category?: string; title: string; body: string }) {
+    const p = await this.prisma.communityPost.findUnique({ where: { id } });
+    if (!p || p.status !== 'VISIBLE') throw NotFound('게시글');
+    if (p.authorId !== userId) throw Forbidden('NOT_OWNER', '내가 쓴 글만 수정할 수 있어요.');
+    if (dto.category && !(CATEGORIES as readonly string[]).includes(dto.category)) throw new AppError('INVALID_CATEGORY', `카테고리는 ${CATEGORIES.join(', ')} 중 하나예요.`);
+    const v = this.validatePost(dto.title, dto.body);
+    await this.prisma.communityPost.update({ where: { id }, data: { ...v, ...(dto.category ? { category: dto.category } : {}), editedAt: new Date() } });
+    return { id };
   }
 
   async remove(userId: string, id: string) {

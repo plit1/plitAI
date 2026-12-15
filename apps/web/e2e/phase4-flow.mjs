@@ -82,11 +82,13 @@ try {
 
   // 6. 스터디룸 글: 공개 고지 확인 → 전체 커뮤니티 노출
   await a.getByRole('tab', { name: '게시판' }).click();
+  await a.getByRole('button', { name: '글쓰기' }).click();
+  await a.getByRole('radio', { name: '자료·팁' }).check({ force: true });
   await a.getByLabel('제목').fill(`인간공학 정리 노트 ${stamp % 1000}`);
   await a.getByLabel('내용').fill('근골격계 부담작업 11가지를 표로 정리했어요.');
-  if (!(await a.getByRole('button', { name: '글 올리기' }).isDisabled())) throw new Error('공개 고지 확인 전에 글쓰기가 가능함');
+  if (!(await a.getByRole('button', { name: '등록하기' }).isDisabled())) throw new Error('공개 고지 확인 전에 글쓰기가 가능함');
   await a.getByText('플릿 전체 커뮤니티에도 공개됩니다').click();
-  await a.getByRole('button', { name: '글 올리기' }).click();
+  await a.getByRole('button', { name: '등록하기' }).click();
   await a.getByRole('link', { name: /인간공학 정리 노트/ }).waitFor();
   await b.goto(`${WEB}/community`);
   await b.getByRole('link', { name: /인간공학 정리 노트/ }).getByText('스터디룸 작성').waitFor();
@@ -101,8 +103,9 @@ try {
   await b.getByText('정리 감사합니다! 저도 보고 갈게요').waitFor();
   const postUrl = b.url();
   await a.goto(postUrl);
-  a.__answer = '주제와 무관';
   await a.locator('li', { hasText: '정리 감사합니다' }).getByRole('button', { name: '신고' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: '광고·도배' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: '신고 접수' }).click();
   await a.getByText('신고가 접수됐어요').waitFor();
   const adm = await newPage();
   await adminWithMfa(adm, WEB);

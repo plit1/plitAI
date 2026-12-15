@@ -109,6 +109,24 @@ describe('커뮤니티 (e2e)', () => {
     expect((await http().get('/api/v1/community/posts').set(v.auth).expect(200)).body.items.map((p: any) => p.id)).toContain(id);
   });
 
+  it('본인 글 수정(수정됨 표시, 검증 동일), 남의 글 수정 403 / 출처 필터·댓글순', async () => {
+    const u = await signup(app); const v = await signup(app);
+    const id = (await post(u.auth, { category: '자료·팁', title: '수정 전 제목입니다' }).expect(201)).body.id;
+    expect((await http().get(`/api/v1/community/posts/${id}`).expect(200)).body.editedAt).toBeNull();
+    await http().patch(`/api/v1/community/posts/${id}`).set(v.auth).send({ title: '남이 고친 제목', body: '남이 고친 본문입니다' }).expect(403);
+    expect((await http().patch(`/api/v1/community/posts/${id}`).set(u.auth).send({ title: '짧', body: '본문은 충분히 깁니다' }).expect(400)).body.code).toBe('TITLE_LENGTH');
+    await http().patch(`/api/v1/community/posts/${id}`).set(u.auth).send({ title: '수정 후 제목입니다', body: '수정한 본문 내용이에요' }).expect(200);
+    const d = (await http().get(`/api/v1/community/posts/${id}`).expect(200)).body;
+    expect(d).toMatchObject({ title: '수정 후 제목입니다', category: '자료·팁', roundLabel: null });
+    expect(d.editedAt).toBeTruthy();
+    await http().post(`/api/v1/community/posts/${id}/comments`).set(v.auth).send({ body: '좋은 정보네요' }).expect(201);
+    const top = (await http().get('/api/v1/community/posts?sort=comments').expect(200)).body.items[0];
+    expect(top.id).toBe(id);
+    const room = (await http().get('/api/v1/community/posts?origin=STUDY_ROOM').expect(200)).body.items;
+    expect(room.every((p: any) => p.origin === 'STUDY_ROOM')).toBe(true);
+    expect((await http().get('/api/v1/community/posts?origin=COMMUNITY').expect(200)).body.items.map((p: any) => p.id)).toContain(id);
+  });
+
   it('작성 속도 제한: 1분 3개', async () => {
     const u = await signup(app);
     for (let i = 0; i < 3; i++) await post(u.auth, { title: `연속 작성 ${i}번째 글` }).expect(201);

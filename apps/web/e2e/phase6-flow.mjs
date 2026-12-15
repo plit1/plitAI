@@ -39,20 +39,23 @@ try {
   // 2. 메이트 입양 → 이름 변경 → 종류 변경 → 프리미엄 코스튬 잠금(FREE)
   await u.goto(`${WEB}/my/mate`);
   await u.getByLabel('이름 (선택)').fill('콩이');
-  await u.getByRole('button', { name: /고양이/ }).click();
+  await u.getByRole('radio', { name: /고양이/ }).click();
+  await u.getByRole('button', { name: '고양이와 함께하기' }).click();
   await u.getByRole('heading', { name: '콩이' }).waitFor();
-  await u.getByText(/누적 \d+XP/).waitFor();
+  await u.getByText(/^\d[\d,]* XP$/).first().waitFor();
   const xp = Number(sql(`SELECT COALESCE(SUM("deltaXp"),0) FROM "XpLedgerEntry" e JOIN "User" x ON x.id=e."userId" WHERE x.email='p6${stamp}@test.plit'`));
   if (!(xp > 0)) throw new Error('XP 원장 비어 있음');
-  await u.getByLabel('새 이름').fill('콩떡');
   await u.getByRole('button', { name: '이름 변경' }).click();
+  await u.getByLabel('메이트 이름').fill('콩떡');
+  await u.getByRole('button', { name: '저장' }).click();
   await u.getByRole('heading', { name: '콩떡' }).waitFor();
-  await u.getByRole('button', { name: /강아지/ }).click();
-  await u.getByRole('button', { name: /강아지/, pressed: true }).waitFor();
-  if (!(await u.getByRole('button', { name: /골드 크라운/ }).isDisabled())) throw new Error('FREE 사용자에게 프리미엄 코스튬이 열림');
-  await u.getByRole('button', { name: '스터디 머플러' }).click();
-  await u.getByRole('button', { name: '스터디 머플러', pressed: true }).waitFor();
-  await u.getByText('★ 첫 공부').waitFor();
+  await u.getByRole('button', { name: '종류 변경 · 강아지로' }).click();
+  await u.getByRole('dialog').getByRole('button', { name: '바꾸기' }).click();
+  await u.getByRole('button', { name: '종류 변경 · 고양이로' }).waitFor();
+  if (!(await u.getByRole('radio', { name: '골드 크라운' }).isDisabled())) throw new Error('FREE 사용자에게 프리미엄 코스튬이 열림');
+  await u.getByRole('radio', { name: '스터디 머플러' }).click();
+  await u.getByRole('radio', { name: '스터디 머플러', checked: true }).waitFor();
+  await u.locator('li[data-done="true"]', { hasText: '첫 공부' }).waitFor();
   await u.screenshot({ path: `${OUT}/p6-mate.png`, fullPage: true });
   step(2, `메이트 입양·이름·종류·코스튬 변경, 프리미엄 코스튬 잠금, 배지 '첫 공부' (XP ${xp})`);
 

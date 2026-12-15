@@ -21,6 +21,7 @@ export class PolicyController {
       ],
       refundDays: values.refundDays,
       retryEnabled: values.retryEnabled,
+      referral: { reward: values.referralReward, monthlyCount: values.referralMonthlyCount, monthlyPoints: values.referralMonthlyPoints },
     };
   }
 }

@@ -41,7 +41,7 @@ export const PAIRS = [
   ['ai', '/ai', '/ai'], ['ai-pass', `/ai/pass/${OFFERING}`, `/ai/pass/${OFFERING}`], ['study-room', `/study-room/${OFFERING}`, `/study-room/${OFFERING}`],
   ['verify', '/verify/industrial-demo', '/verify/:e'], ['my', '/my', '/my', true], ['my-challenges', '/my-challenges', '/my-challenges'],
   ['my-passes', '/my/passes', '/my/passes'], ['my-points', '/my/points', '/my/points'], ['community', '/community', '/community', true],
-  ['mall', '/mall', '/mall'], ['referral', '/referral', '/referral'], ['open-run', '/open-run', '/open-run'], ['jobs', '/jobs', '/jobs'],
+  ['mall', '/mall', '/mall'], ['mall-coupons', '/mall/coupons', '/mall/coupons'], ['referral', '/referral', '/referral'], ['open-run', '/open-run', '/open-run'], ['jobs', '/jobs', '/jobs'],
   ['startup', '/startup', '/startup'], ['startup-roadmap', '/startup/roadmap', '/startup/roadmap'], ['about', '/about', '/about'],
 ];
 

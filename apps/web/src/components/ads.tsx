@@ -24,10 +24,27 @@ export function withAds<T>(items: T[], campaigns: AdCampaign[], every: number, p
 const AD_CAT: Record<string, { label: string; tone: string }> = { INSURANCE: { label: '보험', tone: 'ins' }, ACADEMY: { label: '교육', tone: 'aca' }, HR: { label: '채용', tone: 'hr' } };
 const AD_ICON: Record<string, LucideIcon> = { INSURANCE: ShieldCheck, ACADEMY: BookOpen, HR: Briefcase };
 
+export const adCat = (c: AdCampaign) => AD_CAT[c.category] ?? { label: c.categoryLabel, tone: 'ins' };
+
+/** 광고 커버 — 자체 제작 일러스트 (데모 GxAdCover) */
+export function AdCover({ c, className, big }: { c: AdCampaign; className?: string; big?: boolean }) {
+  const cat = adCat(c), Icon = AD_ICON[c.category] ?? Megaphone;
+  return (
+    <div className={`relative overflow-hidden gx-ad-cover gx-ad-${cat.tone} ${className ?? ''}`} role="img" aria-label={`${c.title} 광고 커버 · 자체 제작 일러스트`}>
+      <svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        <circle cx="248" cy="66" r="92" className="gx-ad-accent" opacity=".6" />
+        <rect x="-30" y="150" width="190" height="190" rx="36" className="gx-ad-accent" opacity=".38" transform="rotate(-12 60 240)" />
+        <path d="M0 190 Q160 150 320 200 L320 240 L0 240Z" className="gx-ad-ink" opacity=".08" />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center"><Icon size={big ? 72 : 54} strokeWidth={1.4} className="gx-ad-fg" aria-hidden /></div>
+    </div>
+  );
+}
+
 /** 홈 챌린지 목록 사이 광고 카드 — 데모 v3.0 GxAdCard 모양. 노출·클릭 측정은 AdCard 와 같다. */
 export function FeedAdCard({ c, placement }: { c: AdCampaign; placement: string }) {
   const ref = useRef<HTMLElement>(null);
-  const cat = AD_CAT[c.category] ?? { label: c.categoryLabel, tone: 'ins' }, Icon = AD_ICON[c.category] ?? Megaphone;
+  const cat = adCat(c);
   useEffect(() => {
     const el = ref.current; if (!el || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5)) { adEvent(c.id, 'IMPRESSION', placement); io.disconnect(); } }, { threshold: [0.5] });
@@ -37,14 +54,7 @@ export function FeedAdCard({ c, placement }: { c: AdCampaign; placement: string 
     <article ref={ref} className={`group relative flex flex-col rounded-2xl p-2 gx-ad-card gx-ad-${cat.tone}`} aria-label={`광고 · ${c.advertiserName} · ${c.title}`} data-testid="ad-card">
       <Link href={`/ads/${c.id}?p=${placement}`} onClick={() => adEvent(c.id, 'CLICK', placement)} className="flex flex-1 flex-col rounded-xl focus-visible:outline-offset-4">
         <div className="relative overflow-hidden rounded-xl">
-          <div className={`relative aspect-[4/3] w-full overflow-hidden transition duration-300 group-hover:scale-[1.03] gx-ad-cover gx-ad-${cat.tone}`} role="img" aria-label={`${c.title} 광고 커버 · 자체 제작 일러스트`}>
-            <svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-              <circle cx="248" cy="66" r="92" className="gx-ad-accent" opacity=".6" />
-              <rect x="-30" y="150" width="190" height="190" rx="36" className="gx-ad-accent" opacity=".38" transform="rotate(-12 60 240)" />
-              <path d="M0 190 Q160 150 320 200 L320 240 L0 240Z" className="gx-ad-ink" opacity=".08" />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center"><Icon size={54} strokeWidth={1.4} className="gx-ad-fg" aria-hidden /></div>
-          </div>
+          <AdCover c={c} className="aspect-[4/3] w-full transition duration-300 group-hover:scale-[1.03]" />
           <span className="gx-ad-badge absolute left-2 top-2">광고 · AD</span>
         </div>
         <div className="flex flex-1 flex-col px-1 pb-1 pt-3">

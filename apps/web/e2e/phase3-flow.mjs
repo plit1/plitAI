@@ -61,14 +61,17 @@ try {
   const stamp = Date.now();
   await signup(a, `orA${stamp}@test.plit`, '요청자A');
   await a.goto(`${WEB}/open-run`);
-  await a.getByLabel('자격증 이름').fill('산업안전기사');
-  await a.getByRole('button', { name: '개설 요청하기' }).click();
+  await a.getByRole('button', { name: '챌린지 제안하기' }).first().click();
+  await a.getByLabel('자격증명 *').fill('산업안전기사');
+  await a.getByLabel('분류 *').selectOption('biz');
+  await a.getByText('정식 운영 중').waitFor();
+  await a.getByRole('button', { name: '제안하기', exact: true }).click();
   await a.getByText(/이미 PLIT 에 있는 자격증이에요/).waitFor();
-  await a.getByLabel('자격증 이름').fill('보세사');
-  await a.getByLabel(/필요한 이유/).fill('무역 회사 취업 준비 중이에요');
-  await a.getByRole('button', { name: '개설 요청하기' }).click();
+  await a.getByLabel('자격증명 *').fill('보세사');
+  await a.getByLabel(/요청 이유/).fill('무역 회사 취업 준비 중이에요');
+  await a.getByRole('button', { name: '제안하기', exact: true }).click();
   await a.getByText('요청을 등록했어요').waitFor();
-  await a.getByText('검토 대기').waitFor();
+  await a.locator('.rf-list-row', { hasText: '보세사' }).getByText('검토 대기').waitFor();
   await admin.goto(`${WEB}/admin/open-run`);
   await admin.locator('li', { hasText: '보세사' }).getByRole('button', { name: '공개 승인' }).click();
   await admin.getByText('보세사: 모집 중').waitFor();
@@ -78,9 +81,11 @@ try {
   const b = await (await browser.newContext()).newPage();
   await signup(b, `orB${stamp}@test.plit`, '관심자B');
   await b.goto(`${WEB}/open-run`);
-  await b.locator('li', { hasText: '보세사' }).getByRole('button', { name: '나도 필요해요' }).click();
-  await b.locator('li', { hasText: '보세사' }).getByText('목표 달성 · 개설 심사 대기').waitFor();
-  await b.locator('li', { hasText: '보세사' }).getByText('2 / 2명').waitFor();
+  const card = b.locator('article.rf-req', { hasText: '보세사' });
+  await card.getByRole('button', { name: '나도 참여하고 싶어요' }).click();
+  await card.getByText('목표 달성 · 개설 심사 대기').waitFor();
+  await card.getByText(/2 \/ 2명/).waitFor();
+  await card.getByText('관심 표시 완료').waitFor();
   step(5, '다른 회원 관심 → 2/2명 목표 달성 (자동 개설 아님)');
 
   // 6. 회차 개설 → 요청에 연결

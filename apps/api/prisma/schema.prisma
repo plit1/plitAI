@@ -670,7 +670,7 @@ enum ContentStatus {
 model CommunityPost {
   id           String             @id @default(cuid())
   authorId     String
-  category     String // 질문 · 응원 · 학습 기록 · 합격 후기
+  category     String // 질문 · 응원 · 학습 기록 · 합격 후기 · 자료·팁 · 스터디 모집
   title        String
   body         String
   certId       String?
@@ -681,6 +681,7 @@ model CommunityPost {
   likeCount    Int                @default(0)
   viewCount    Int                @default(0)
   commentCount Int                @default(0)
+  editedAt     DateTime? // 작성자가 제목·본문을 고친 시각 (조회수 갱신과 구분)
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   author       User               @relation(fields: [authorId], references: [id])

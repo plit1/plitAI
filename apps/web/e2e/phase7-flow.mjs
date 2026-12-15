@@ -37,11 +37,12 @@ try {
   const a = await newPage(); const aEmail = `p7a${stamp}@test.plit`;
   await signup(a, aEmail, '초대왕');
   await a.goto(`${WEB}/referral`);
-  await a.getByText('챌린지에 참여 중인 회원만').waitFor();
+  await a.getByText('챌린지에 참여하면 초대 링크를 만들 수 있어요').waitFor();
   await joinAndStudy(a, aEmail);
   await a.goto(`${WEB}/referral`);
-  const link = await a.getByRole('textbox', { name: '초대 링크' }).inputValue();
-  const code = link.split('/invite/')[1];
+  const link = await a.getByLabel('초대 링크').innerText();
+  const code = link.split('/invite/')[1].split('?')[0];
+  if (!link.includes('?challengeId=')) throw new Error('초대 링크에 챌린지 연결 없음: ' + link);
   step(1, `추천인: 참여 전 초대 불가 안내 → 참여 후 초대 링크 (${code})`);
 
   // 2. 친구 B: 초대 랜딩 → 코드 채워진 가입 → 첫 학습
@@ -58,7 +59,7 @@ try {
   await joinAndStudy(b, bEmail);
   if (sql(`SELECT r.status FROM "ReferralReward" r JOIN "User" u ON u.id=r."refereeId" WHERE u.email='${bEmail}'`) !== 'PENDING') throw new Error('승인 대기 보상 없음');
   await a.goto(`${WEB}/referral`);
-  await a.getByText('보상 확인 중').waitFor();
+  await a.locator('.rf-hist-item .rf-pill', { hasText: '승인 대기' }).waitFor();
   step(2, '친구: 초대 랜딩(마스킹 닉네임) → 코드 자동 입력 가입 → 가입만으론 보상 없음 → 첫 학습 후 승인 대기');
 
   // 3. 관리자: 같은 PC(같은 IP)라 중복 의심 → 확인 근거 입력 후 승인
@@ -79,7 +80,7 @@ try {
   await a.getByRole('link', { name: /알림 \d+개 읽지 않음/ }).click();
   await a.getByText('친구 초대 보상 1,000P가 적립됐어요').click();
   await a.waitForURL((u) => u.pathname === '/referral');
-  await a.getByText(/보상 지급/).waitFor();
+  await a.locator('.rf-hist-item', { hasText: '보상 완료' }).getByText('+1,000P').waitFor();
   await a.screenshot({ path: `${OUT}/p7-referral.png`, fullPage: true });
   step(4, '알림: 미읽음 표시 → 알림 눌러 초대 화면 이동 → 보상 지급 표시');
 
@@ -124,7 +125,8 @@ try {
   await ad.click();
   await b.waitForURL('**/ads/**');
   await b.getByRole('note').getByText('예시 광고예요').waitFor();
-  await b.getByText('이 광고는 연락처를 받지 않아요.').waitFor();
+  await b.getByText('이 광고는 연락처를 받지 않아요.').first().waitFor();
+  await b.getByTestId('ad-cta').click();
   await b.getByLabel('상담 주제').selectOption({ index: 1 });
   await b.getByLabel(/개인정보 수집·이용에 동의/).check();
   await b.getByRole('button', { name: '신청하기' }).click();

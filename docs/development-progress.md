@@ -6,7 +6,7 @@
 - 브랜치: `develop` (Phase 9 `feature/phase9-launch-readiness` 반영). 스테이징 가동 중 — develop push 시 자동 배포 + quick 점검
 - 완료 Phase: 0~9 (개발 범위). **출시는 승인·외부 계약·법률 항목 대기** → `docs/launch-checklist.md`
 - 장애·운영 절차: `docs/runbook.md`
-- **진행 중: 데모 v3.0 화면 맞추기(2안)** — P0~P5 완료, 다음 P6(커뮤니티·스터디룸·메이트 등) — 브랜치 `feature/demo-v3-parity`, 계획 `docs/demo-parity-plan.md`, 결정 D-057~D-061
+- **진행 중: 데모 v3.0 화면 맞추기(2안)** — P0~P6 완료, 다음 P7(취업·창업·소개) — 브랜치 `feature/demo-v3-parity`, 계획 `docs/demo-parity-plan.md`, 결정 D-057~D-061
 
 ## 세션 9 (2026-12-14) — 데모 v3.0 화면 맞추기 (2안: 서버 유지 + 화면 교체)
 ### 완료 (브랜치 `feature/demo-v3-parity`)
@@ -42,6 +42,17 @@
   - `/ai` AI 부스터 분석: 회차 선택·꿈 로드맵(기존 finder API)·학습량+가벼운 테스트 5문항 → PLIT 도전 지표(추정, 서버 계산)·부스터 상세(순위·분포·확장 WIN/DRAW/LOSE·추세·과목별 진도)·오늘의 미션 XP
   - 서버 모듈 `booster`: `GET /ai/options`, `GET /ai/sessions/:id`, `POST /ai/sessions/:id/analyze`, `POST /ai/sessions/:id/missions/:mid` (로그인 필요). 상세·추세·미션은 서버에서 해당 회차 ACTIVE 이용권 확인 후에만 제공. 비교값은 같은 회차 집계, 표본 10명 미만이면 숨김. 참여 전 입력값은 집계에 넣지 않음. 분석 XP 하루 1회·미션 XP 하루 1회(dedupe eventKey). 분석 기록 `AiAnalysis`(마이그레이션 `ai_booster_analysis`, 탈퇴 시 파기) (D-064)
   - 자격증 찾기 추천 카드에 'AI 부스터로 이 자격증 준비하기' 링크
+- P6 커뮤니티·스터디룸·포인트몰·초대·오픈런·광고·알림·메이트:
+  - `/community` 데모 CmListPage(설명·포인트 미지급 안내·내 스터디룸 띠·출처 칩·글 유형/자격증/정렬 선택·글 카드·좋아요·더 보기·글쓰기 창). 필터는 서버(`origin`·`category`·`certId`·`sort=recent|popular|comments`). `/community/write` 는 목록 글쓰기 창으로 이동
+  - `/community/:id` 데모 CmDetailPage(출처 표시·수정됨·작성자 수정/삭제·신고 사유 창·작성자 차단·'스터디룸에서 보기'는 같은 회차 참여자만). 서버 `PATCH /community/posts/:id`(작성자만, 같은 길이·금칙어 검사) + `editedAt` 열(마이그레이션 `community_post_edited_at`, 조회수 갱신과 구분)
+  - 글 유형에 스터디룸용 '자료·팁', '스터디 모집' 추가(데모 SR_POST_CATS). 스터디룸 글 목록에 회차명 표시(`roundLabel`)
+  - `/study-room/:id` 데모 SrStudyRoomPage: 참여자는 채팅·공지·게시판 탭(신고 사유 창·차단·Enter 전송), 미참여·비로그인은 소개+잠금 안내(채팅 내용 미노출). 공지는 실제 운영 규칙만(데모 예시 공지·시연 페르소나 없음)
+  - `/mall`·`/mall/coupons` 데모 Ece/hce(보유 포인트 카드·카테고리 칩·색 타일 상품·교환 창·쿠폰 카드). 시범 운영 중 테스트 쿠폰 고지는 서버 문구
+  - `/referral` 데모 RfReferralPage(히어로·초대 링크·연결 챌린지 선택·이번 달 보상·이렇게 받아요·이력 단계·정책 표). 금액·한도는 서버 정책값(공개 `/policy/plans` 에 `referral` 추가), 비회원도 조건 확인 가능. 보기 시점 전환·가입 시뮬레이터 없음
+  - `/invite/:code` 데모 RfInvitePage(초대장·연결 챌린지 카드·혜택 안내·내 링크 경고)
+  - `/open-run`·`/open-run/:id`(신규) 데모 OrOpenRunPage/OrRequestDetailPage(히어로·수요 표시 안내·5단계·상태 탭·검색·요청 카드·제안 창 중복 미리보기·내 제안·진행 상태). 목표 인원은 서버 정책값, 시연 인원 없음
+  - `/ads/:id` 데모 GxAdDetailPage(커버·서비스 내용·상담 안내 → 신청서 → 접수). 시연 승인·중복 재현 버튼 없음
+  - `/notifications` 공통 디자인 적용(데모에 별도 화면 없음), `/my/mate` 데모 GxMatePanel(이름 변경·종류 변경 확인 창·코스튬·성장 갤러리·진화 기록·배지)
 ### 기능 상태 (세션 9 변경분)
 | 기능 | 상태 |
 |---|---|
@@ -57,6 +68,7 @@
 | MY·포인트 내역·플릿 부스터 패스(이용권·결제 내역·환불) v3.0 | 개발 및 테스트 완료 (API 49 suites 283/283 — booster 규칙 5·API 4 포함, E2E 6종 통과 — phase5 에 MY 이용권 카드·이용권 화면 환불, core-flow 에 새 포인트 화면, 데모와 나란히 비교) |
 | AI 부스터 분석 `/ai`·패스 상품 `/ai/pass/:id` (서버 계산·이용권 서버 검증) | 개발 및 테스트 완료 (API: 입력 검증·하루 1회 XP·표본 부족 시 비교 숨김·패스 보유 시 상세·환불 후 다시 잠김 / E2E phase5: 분석·미션 XP·상품 화면→결제(next=pass)→이용권만 발급) |
 | 부스터 상세의 '시험 연기·취소 시 이용 기간 조정' 안내 | 미구현 (회차 연기 관리 기능 없음, 취소 회차는 구매 차단만) |
+| 커뮤니티·스터디룸·포인트몰·초대·오픈런·광고 상세·알림·메이트 v3.0 (P6) | 개발 및 테스트 완료 (API 49 suites 284/284 — 글 수정·출처 필터·댓글순 포함, E2E 6종 통과 — phase3 오픈런 제안·관심, phase4 스터디룸 게시판·신고 창, phase6 메이트, phase7 초대·쿠폰·광고 신청, 데모와 나란히 비교) |
 | 전역 스터디 채팅 위젯·헤더 메이트 칩·오픈 예정 레일 | 미구현 (서버 데이터 없음 또는 후순위) |
 | 데모의 가짜 수치(후기·관심 수·채팅 예시·시연 버튼) | 넣지 않음 (D-059·D-060) |
 

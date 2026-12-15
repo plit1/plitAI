@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ReportStatus, ReportTarget } from '@prisma/client';
 import { IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
@@ -14,6 +14,11 @@ class PostDto {
   @ApiProperty() @IsString() @Length(1, 3000) body: string;
   @ApiPropertyOptional() @IsOptional() @IsString() certId?: string;
 }
+class EditDto {
+  @ApiPropertyOptional({ enum: CATEGORIES }) @IsOptional() @IsIn(CATEGORIES as unknown as string[]) category?: string;
+  @ApiProperty() @IsString() @Length(1, 100) title: string;
+  @ApiProperty() @IsString() @Length(1, 3000) body: string;
+}
 class CommentDto { @ApiProperty() @IsString() @Length(1, 1000) body: string; }
 class ReportDto {
   @ApiProperty({ enum: ReportTarget }) @IsEnum(ReportTarget) targetType: ReportTarget;
@@ -24,7 +29,8 @@ class ListQuery {
   @ApiPropertyOptional({ enum: CATEGORIES }) @IsOptional() @IsIn(CATEGORIES as unknown as string[]) category?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 50) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() certId?: string;
-  @ApiPropertyOptional({ enum: ['recent', 'popular'] }) @IsOptional() @IsIn(['recent', 'popular']) sort?: 'recent' | 'popular';
+  @ApiPropertyOptional({ enum: ['COMMUNITY', 'STUDY_ROOM'] }) @IsOptional() @IsIn(['COMMUNITY', 'STUDY_ROOM']) origin?: 'COMMUNITY' | 'STUDY_ROOM';
+  @ApiPropertyOptional({ enum: ['recent', 'popular', 'comments'] }) @IsOptional() @IsIn(['recent', 'popular', 'comments']) sort?: 'recent' | 'popular' | 'comments';
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
 }
 class ModerateDto { @ApiProperty({ enum: ['hide', 'restore', 'dismiss'] }) @IsIn(['hide', 'restore', 'dismiss']) action: 'hide' | 'restore' | 'dismiss'; }
@@ -42,6 +48,7 @@ export class CommunityController {
   @Public() @Get('community/posts/:id') detail(@Param('id') id: string, @CurrentUser() u?: AuthUser) { return this.svc.detail(id, u?.id, this.canSeeRoom(u?.id)); }
 
   @ApiBearerAuth() @Post('community/posts') create(@CurrentUser() u: AuthUser, @Body() dto: PostDto) { return this.svc.create(u.id, dto); }
+  @ApiBearerAuth() @Patch('community/posts/:id') update(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: EditDto) { return this.svc.update(u.id, id, dto); }
   @ApiBearerAuth() @HttpCode(204) @Delete('community/posts/:id') remove(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.remove(u.id, id); }
   @ApiBearerAuth() @Post('community/posts/:id/comments') comment(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: CommentDto) { return this.svc.comment(u.id, id, dto.body, this.canSeeRoom(u.id)); }
   @ApiBearerAuth() @HttpCode(204) @Delete('community/comments/:id') removeComment(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.removeComment(u.id, id); }
