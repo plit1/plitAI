@@ -108,13 +108,14 @@ try {
   if (!saved.includes('"goal": true')) throw new Error('로드맵 DB 미저장: ' + saved);
   await u.goto(`${WEB}/startup/programs`);
   await u.getByTestId('program-card').first().getByRole('link', { name: '상세보기' }).click();
+  await u.waitForURL(/\/startup\/programs\/[^/?]+$/);
   await u.getByRole('button', { name: '관심 공고 저장' }).click();
   await u.getByRole('button', { name: '관심 공고 저장됨' }).waitFor();
   await u.goto(`${WEB}/startup/funds`);
   await u.getByTestId('sinbo-card').getByText('경기신용보증재단').waitFor();
   await u.getByTestId('sinbo-card').getByText('· 내 지역').waitFor();
   await u.goto(`${WEB}/startup/partners`);
-  await u.getByRole('note').filter({ hasText: '상담 신청을 받지 않고' }).getByText('예시', { exact: true }).waitFor();
+  await u.getByRole('note').filter({ hasText: '상담 신청을 받지 않고' }).getByText('예시', { exact: true }).first().waitFor();
   step(4, '창업: 추천 업종(네일숍) → 프로필 저장 → 맞춤 지원사업 → 로드맵 2/6 DB 저장 → 관심 사업 → 지역 재단 강조 → 파트너 예시 고지');
 
   // 5. 관리자: 지원사업 등록(원문 https) → 사용자 목록 노출 → 숨김, 취업 공고·공급자 상태

@@ -1,42 +1,105 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
-import { Chip, ErrorBox, Spinner } from '@/components/ui';
-import { Meta, Program, ProgramCard, StartupNav } from '@/components/startup';
+import { Button, cx } from '@/components/demo-ui';
+import { indName, Meta, Program, SProfile, SuDemoBanner, SuEmpty, SuError, SuLoading, SuProgramCard, SuShell, useSaveProgram } from '@/components/startup';
 
-export default function Programs() {
+type Scope = 'mine' | 'all' | 'saved';
+
+function Programs() {
   const { me } = useAuth();
+  const qs = useSearchParams();
   const meta = useApi<Meta>('/startup/meta');
-  const [q, setQ] = useState(''); const [applied, setApplied] = useState('');
-  const [region, setRegion] = useState(''); const [industry, setIndustry] = useState(''); const [type, setType] = useState(''); const [saved, setSaved] = useState(false);
-  const path = useMemo(() => {
-    const p = new URLSearchParams({ sort: me ? 'match' : 'deadline' });
-    if (applied) p.set('q', applied); if (region) p.set('region', region); if (industry) p.set('industry', industry); if (type) p.set('type', type);
-    return saved ? '/me/startup/saved' : `/startup/programs?${p}`;
-  }, [applied, region, industry, type, me, saved]);
-  const { data, error, loading, reload } = useApi<{ items: Program[] } | Program[]>(path);
-  const items = data ? (Array.isArray(data) ? data : data.items) : [];
+  const prof = useApi<SProfile>(me ? '/me/startup-profile' : null);
   const m = meta.data;
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2"><h1 className="text-2xl font-black">지원사업</h1><StartupNav /></div>
-      <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); }}>
-        <input className="input" aria-label="지원사업 검색" placeholder="사업명·기관" value={q} onChange={(e) => setQ(e.target.value)} maxLength={50} />
-        <button className="btn-primary shrink-0" type="submit">검색</button>
-      </form>
-      {m && (
-        <div className="space-y-2">
-          {me && <Chip on={saved} onClick={() => setSaved(!saved)}>★ 관심 사업만</Chip>}
-          <div className="flex flex-wrap gap-1" aria-label="지역"><Chip on={!region} onClick={() => setRegion('')}>전체 지역</Chip>{m.sido.map((r) => <Chip key={r} on={region === r} onClick={() => setRegion(region === r ? '' : r)}>{r}</Chip>)}</div>
-          <div className="flex flex-wrap gap-1" aria-label="업종"><Chip on={!industry} onClick={() => setIndustry('')}>전체 업종</Chip>{m.industries.map((i) => <Chip key={i.code} on={industry === i.code} onClick={() => setIndustry(industry === i.code ? '' : i.code)}>{i.name}</Chip>)}</div>
-          <div className="flex flex-wrap gap-1" aria-label="지원 유형"><Chip on={!type} onClick={() => setType('')}>전체 유형</Chip>{Object.entries(m.supportTypes).map(([k, v]) => <Chip key={k} on={type === k} onClick={() => setType(type === k ? '' : k)}>{v.label}</Chip>)}</div>
-        </div>
-      )}
-      {loading ? <Spinner /> : error ? <ErrorBox message={error.message} onRetry={reload} /> : items.length === 0 ? <p className="card p-8 text-center text-sm text-ink-mute">조건에 맞는 지원사업이 없어요.</p> : (
-        <ul className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProgramCard key={p.id} p={p} />)}</ul>
-      )}
-      {m && <p className="text-xs text-ink-mute">{m.notice}</p>}
+  const [q, setQ] = useState(''); const [applied, setApplied] = useState('');
+  const [type, setType] = useState(qs.get('type') ?? 'ALL');
+  const [scope, setScope] = useState<Scope>('mine');
+  const [sort, setSort] = useState<'fit' | 'deadline'>('fit');
+  const [showClosed, setShowClosed] = useState(false);
+  const p = prof.data;
+  const sc: Scope = me ? scope : 'all';
+  const path = useMemo(() => {
+    if (sc === 'saved') return '/me/startup/saved';
+    const s = new URLSearchParams({ sort: me && sort === 'fit' ? 'match' : 'deadline', includeClosed: 'true' });
+    if (applied) s.set('q', applied);
+    if (type !== 'ALL') s.set('type', type);
+    if (sc === 'mine' && p) { if (p.sido) s.set('region', p.sido); if (p.effectiveIndustry) s.set('industry', p.effectiveIndustry); }
+    return `/startup/programs?${s}`;
+  }, [sc, me, sort, applied, type, p]);
+  const waitProfile = !!me && sc === 'mine' && !p && !prof.error;
+  const list = useApi<{ items: Program[] } | Program[]>(waitProfile ? null : path);
+  const { toggle, err } = useSaveProgram('/startup/programs');
+  const all = useMemo(() => {
+    const d = list.data; let rows = d ? (Array.isArray(d) ? d : d.items) : [];
+    if (sc === 'saved') rows = rows.filter((x) => (type === 'ALL' || x.supportType === type) && (!applied || `${x.title} ${x.agency}`.toLowerCase().includes(applied.toLowerCase())));
+    return rows;
+  }, [list.data, sc, type, applied]);
+  const open = all.filter((x) => x.life !== 'EXPIRED' && x.life !== 'HIDDEN');
+  const closed = all.filter((x) => x.life === 'EXPIRED' || x.life === 'HIDDEN');
+  const onToggle = (x: Program) => toggle(x, (saved) => {
+    const d = list.data; if (!d) return;
+    const upd = (r: Program[]) => (sc === 'saved' && !saved ? r.filter((y) => y.id !== x.id) : r.map((y) => (y.id === x.id ? { ...y, saved } : y)));
+    list.setData(Array.isArray(d) ? upd(d) : { ...d, items: upd(d.items) });
+  });
+  const mineLabel = p && (p.sido || p.effectiveIndustry) ? `내 조건 (${[p.sido, p.effectiveIndustry && indName(m, p.effectiveIndustry)].filter(Boolean).join('·')})` : '내 조건';
+  const seg = <T extends string>(label: string, value: T, set: (v: T) => void, opts: [T, string][]) => (
+    <div className="rf-seg" role="radiogroup" aria-label={label}>
+      {opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} className={cx('rf-seg-btn', value === v && 'is-on')} onClick={() => set(v)}>{l}</button>)}
     </div>
   );
+
+  return (
+    <SuShell>
+      <h1 className="jb-h1 jb-page-title">지원사업</h1>
+      <p className="rf-muted">운영자가 원문 공고를 확인해 등록한 지원사업을 한 목록으로 모아요. 마감된 공고는 따로 보여드려요.</p>
+      <form className="su-search" role="search" onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); }}>
+        <label className="jb-sr" htmlFor="su-q">지원사업 검색</label>
+        <input id="su-q" className="rf-input" placeholder="공고명·기관·지원 내용 (예: 컨설팅, 임차료)" value={q} maxLength={50} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
+        <Button type="submit"><Search size={16} aria-hidden />검색</Button>
+        {applied && <Button variant="ghost" onClick={() => { setQ(''); setApplied(''); }}>초기화</Button>}
+      </form>
+      {m && (
+        <div className="jb-tabs" role="tablist" aria-label="지원 유형">
+          {[['ALL', '전체'], ...Object.entries(m.supportTypes).map(([k, v]) => [k, v.label])].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={type === id} className={cx('jb-tab', type === id && 'is-on')} onClick={() => setType(id)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {me && (
+        <div className="su-filters">
+          {seg<Scope>('범위', scope, setScope, [['mine', mineLabel], ['all', '전체 공고'], ['saved', '관심 공고']])}
+          {sc !== 'saved' && seg<'fit' | 'deadline'>('정렬', sort, setSort, [['fit', '적합도순'], ['deadline', '마감 임박순']])}
+        </div>
+      )}
+      {m && type !== 'ALL' && m.supportTypes[type] && <p className="rf-fine">{m.supportTypes[type].label}: {m.supportTypes[type].desc}</p>}
+      <SuDemoBanner items={all} />
+      {list.loading || waitProfile ? <SuLoading /> : list.error ? <SuError message={list.error.message} onRetry={list.reload} /> : (
+        <>
+          {open.length ? (
+            <div className="jb-grid su-grid">{open.map((x) => <SuProgramCard key={x.id} p={x} meta={m} onToggle={me ? onToggle : undefined} />)}</div>
+          ) : (
+            <SuEmpty
+              title={sc === 'saved' ? '관심 공고가 없어요' : applied ? `「${applied}」에 맞는 공고가 없어요` : '조건에 맞는 공고가 없어요'}
+              desc={sc === 'saved' ? '공고 카드의 저장 버튼으로 관심 공고를 모아 보세요.' : '검색어를 바꾸거나 범위를 ‘전체 공고’로 넓혀 보세요.'}
+              action={sc !== 'all' && me ? <Button size="sm" variant="outline" onClick={() => setScope('all')}>전체 공고 보기</Button> : null}
+            />
+          )}
+          {closed.length > 0 && (
+            <div className="jb-closed-wrap">
+              <button type="button" className="jb-closed-toggle" aria-expanded={showClosed} onClick={() => setShowClosed((v) => !v)}>마감된 공고 {closed.length}건 {showClosed ? '숨기기' : '보기'}</button>
+              {showClosed && <div className="jb-grid su-grid">{closed.map((x) => <SuProgramCard key={x.id} p={x} meta={m} onToggle={me ? onToggle : undefined} />)}</div>}
+            </div>
+          )}
+        </>
+      )}
+      {err && <p className="rf-msg is-err" role="alert">{err}</p>}
+      <p className="jb-policy">적합도는 업종·지역·단계 기준의 참고 정보예요. 실제 선정이나 지원자격을 보장하지 않아요. 신청은 각 기관의 공식 공고 페이지에서 진행돼요.</p>
+    </SuShell>
+  );
 }
+
+export default function Page() { return <Suspense fallback={<SuShell><SuLoading /></SuShell>}><Programs /></Suspense>; }
