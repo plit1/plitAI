@@ -32,9 +32,17 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with: { role-to-assume: "${{ vars.AWS_DEPLOY_ROLE_ARN }}", aws-region: ap-northeast-2 }
       - uses: aws-actions/amazon-ecr-login@v2
+      - name: 같은 커밋 이미지가 이미 있으면 빌드 생략 (태그 덮어쓰기 금지 저장소 — 시드만 다시 넣는 재배포용)
+        id: exists
+        env: { IMAGE: "${{ matrix.app == 'api' && vars.ECR_API || vars.ECR_WEB }}" }
+        run: |
+          if aws ecr describe-images --repository-name "${IMAGE#*/}" --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then echo "found=true" >> "$GITHUB_OUTPUT"; echo "이미지 있음 — 빌드 생략"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
       - uses: docker/setup-qemu-action@v3 # 서버가 ARM(Graviton) → arm64 이미지
+        if: steps.exists.outputs.found != 'true'
       - uses: docker/setup-buildx-action@v3
+        if: steps.exists.outputs.found != 'true'
       - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.found != 'true'
         with:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
