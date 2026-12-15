@@ -11,7 +11,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Briefcase, Coins, Compass, Gift, House, MessageCircle, Store, Timer, User, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
-import { onUnreadChanged } from '@/lib/notify';
+import { onMateChanged, onUnreadChanged } from '@/lib/notify';
+import { GxPetArt } from './pet-art';
 import { dismissToast, subscribeToasts, type Toast } from '@/lib/toast';
 import { StudyChatWidget } from './study-chat';
 
@@ -215,6 +216,25 @@ function Toasts() {
   );
 }
 
+type HeaderMate = { pet: { species: 'DOG' | 'CAT'; name: string; costume: string } | null; level: number };
+/** 데모 GxPetHeaderChip — 메이트가 있을 때만: 얼굴 + LV (화면 이동·메이트 변경 시 갱신) */
+function MateChip() {
+  const { me } = useAuth(); const path = usePathname();
+  const [m, setM] = useState<HeaderMate | null>(null);
+  useEffect(() => {
+    if (!me || me.passwordChangeRequired) { setM(null); return; }
+    const load = () => { api<HeaderMate>('/me/mate').then(setM).catch(() => undefined); };
+    load(); return onMateChanged(load);
+  }, [me, path]);
+  if (!me || !m?.pet) return null;
+  return (
+    <Link href="/my/mate" className="flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs font-semibold" aria-label={`나의 메이트 ${m.pet.name} LV.${m.level}`} data-testid="mate-chip">
+      <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-surface"><GxPetArt species={m.pet.species} level={m.level} costume={m.pet.costume} size={30} still /></span>
+      <span className="num hidden sm:inline">LV.{m.level}</span>
+    </Link>
+  );
+}
+
 function useUnread() {
   const { me } = useAuth(); const path = usePathname();
   const [n, setN] = useState(0);
@@ -245,6 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             {me && me.role !== 'USER' && <Link href="/admin" className="hidden min-h-[44px] items-center rounded-lg px-2 text-xs font-semibold text-gold hover:bg-gold-tint md:flex">관리자</Link>}
+            <MateChip />
             <MobileMenu unread={unread} />
             {ready && me && (
               <Link href="/my/points" className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold" aria-label={`보유 포인트 ${me.points.toLocaleString()}P`}>

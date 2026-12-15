@@ -3,6 +3,7 @@
 import { CheckCircle2, Circle, Lock, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { notifyMateChanged } from '@/lib/notify';
 import { useApi } from '@/lib/use-api';
 import { useRequireLogin } from '@/lib/use-login';
 import { Button, Card, cx, dotDate, PageHead, Tag, type TagTone } from '@/components/demo-ui';
@@ -30,7 +31,7 @@ export default function MatePage() {
   const [editing, setEditing] = useState(false); const [swap, setSwap] = useState(false); const [pick, setPick] = useState<Species>('DOG');
   const call = async (method: 'POST' | 'PATCH', json: object) => {
     setErr(null);
-    try { setData(await api<Mate>('/me/mate', { method, json })); setName(''); setEditing(false); return true; } catch (e) { setErr(e instanceof ApiError ? e.message : '잠시 후 다시 시도해주세요.'); return false; }
+    try { setData(await api<Mate>('/me/mate', { method, json })); notifyMateChanged(); setName(''); setEditing(false); return true; } catch (e) { setErr(e instanceof ApiError ? e.message : '잠시 후 다시 시도해주세요.'); return false; }
   };
   if (!ready || loading) return <Spinner />;
   if (error) return <ErrorBox message={error.message} onRetry={reload} />;

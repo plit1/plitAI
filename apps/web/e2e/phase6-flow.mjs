@@ -38,6 +38,7 @@ try {
 
   // 2. 메이트 입양 → 이름 변경 → 종류 변경 → 프리미엄 코스튬 잠금(FREE)
   await u.goto(`${WEB}/my/mate`);
+  if (await u.getByTestId('mate-chip').count()) throw new Error('메이트 없는데 헤더 메이트 칩이 보임');
   await u.getByLabel('이름 (선택)').fill('콩이');
   await u.getByRole('radio', { name: /고양이/ }).click();
   await u.getByRole('button', { name: '고양이와 함께하기' }).click();
@@ -49,6 +50,7 @@ try {
   await u.getByLabel('메이트 이름').fill('콩떡');
   await u.getByRole('button', { name: '저장' }).click();
   await u.getByRole('heading', { name: '콩떡' }).waitFor();
+  await u.getByRole('link', { name: /^나의 메이트 콩떡 LV\.\d$/ }).waitFor(); // 헤더 메이트 칩: 입양·이름 변경 즉시 반영
   await u.getByRole('button', { name: '종류 변경 · 강아지로' }).click();
   await u.getByRole('dialog').getByRole('button', { name: '바꾸기' }).click();
   await u.getByRole('button', { name: '종류 변경 · 고양이로' }).waitFor();
@@ -57,7 +59,10 @@ try {
   await u.getByRole('radio', { name: '스터디 머플러', checked: true }).waitFor();
   await u.locator('li[data-done="true"]', { hasText: '첫 공부' }).waitFor();
   await u.screenshot({ path: `${OUT}/p6-mate.png`, fullPage: true });
-  step(2, `메이트 입양·이름·종류·코스튬 변경, 프리미엄 코스튬 잠금, 배지 '첫 공부' (XP ${xp})`);
+  await u.goto(`${WEB}/`);
+  await u.getByRole('link', { name: /^나의 메이트 콩떡 LV\.\d$/ }).click(); // 다른 화면에서도 헤더 칩 → 메이트 화면
+  await u.waitForURL('**/my/mate');
+  step(2, `메이트 입양·이름·종류·코스튬 변경, 프리미엄 코스튬 잠금, 배지 '첫 공부', 헤더 메이트 칩 (XP ${xp})`);
 
   // 3. 취업: 준비 중 자격증 표시 → 전기기사 보유 등록 → 맞춤 공고 → 관심 저장
   await u.goto(`${WEB}/jobs/settings`);
