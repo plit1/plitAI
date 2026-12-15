@@ -51,9 +51,13 @@ describe('관리자 2단계 인증 (MFA) (e2e)', () => {
   });
 
   it('같은 OTP 코드 재사용 불가 (리플레이 차단)', async () => {
+    // 30초 단계가 바뀌는 순간에 걸리면 '새 코드'가 되어 정상 통과하므로, 단계 끝 5초 이내면 다음 단계까지 기다린다
+    const left = 30_000 - (Date.now() % 30_000);
+    if (left < 5_000) await new Promise((r) => setTimeout(r, left + 200));
     const a = await enrolledAdmin(); // confirm 에서 현재 단계 사용됨
+    const used = currentStep();
     const s = await http().post('/api/v1/auth/login').send({ email: a.email, password: 'abcd1234' }).expect(200);
-    const r = await http().post('/api/v1/auth/login/mfa').send({ mfaToken: s.body.mfaToken, code: codeAt(a.secret) }).expect(401);
+    const r = await http().post('/api/v1/auth/login/mfa').send({ mfaToken: s.body.mfaToken, code: hotp(a.secret, used) }).expect(401);
     expect(r.body.code).toBe('MFA_CODE_REUSED');
   });
 
