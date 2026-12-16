@@ -1,0 +1,39 @@
+/* PLIT 브랜드 토큰
+ * 강조색은 Luminous Blue와 Aqua Splash 두 계열만 사용합니다.
+ * Luminous Blue: WGSN x Coloro 2027 (Coloro 125-28-38), 화면용 근사값 #2D3CBF
+ * Aqua Splash: Pantone 14-4812 TCX, #85CED1
+ */
+:root {
+  /* Luminous Blue: 주 강조색 (버튼, 링크, 숫자 강조, 선택 상태) */
+  --plit-blue-900: #121848; /* 다크 배경 (히어로 배너) */
+  --plit-blue-800: #1A2370;
+  --plit-blue-700: #2432A3; /* hover / pressed */
+  --plit-blue-500: #2D3CBF; /* 기본 */
+  --plit-blue-400: #5563D6;
+  --plit-blue-100: #DDE1F7; /* 테두리, 구분선 강조 */
+  --plit-blue-50:  #EEF0FC; /* 연한 배경 */
+
+  /* Aqua Splash: 보조 강조색 (포인트, 배지 배경, 다크 배경 위 강조) */
+  --plit-aqua-800: #1F6266; /* 흰 배경 위 아쿠아 계열 글자 (7.0:1) */
+  --plit-aqua-700: #2B7C80; /* 흰 배경 위 아이콘·큰 글자 (4.9:1) */
+  --plit-aqua-600: #3E9CA0;
+  --plit-aqua-500: #85CED1; /* 기본. 흰 배경 위 글자로는 쓰지 않음 (1.8:1) */
+  --plit-aqua-200: #C7E9EA;
+  --plit-aqua-50:  #EDF8F8;
+
+  /* 중립색 (기존 화면 값 유지) */
+  --plit-bg: #F3F5FA;
+  --plit-surface: #FFFFFF;
+  --plit-border: #DDE1EC;
+  --plit-text: #141414;
+  --plit-text-sub: #4A5163;
+
+  /* 역할별 별칭 */
+  --plit-primary: var(--plit-blue-500);
+  --plit-primary-hover: var(--plit-blue-700);
+  --plit-primary-soft: var(--plit-blue-50);
+  --plit-accent: var(--plit-aqua-500);
+  --plit-accent-soft: var(--plit-aqua-50);
+  --plit-accent-text: var(--plit-aqua-800);
+  --plit-hero-bg: var(--plit-blue-900);
+}
