@@ -1,10 +1,10 @@
 /* 데모 v3.0(demo/v3.0/index.html) 에서 그대로 옮긴 스타일 — 화면을 데모와 같게 유지하기 위해 수정하지 말 것. 바꿀 때는 데모 기준 변경과 함께. */
 /* ===== PLIT v2.9 SU: 창업하기 PLIT STARTUP (기존 :root 토큰 재사용 · 라이트/다크 대응) ===== */
-.su-hero{position:relative;border-radius:24px;padding:28px 22px 40px;background:linear-gradient(140deg,#0E1530 0%,#0B4F4A 62%,#0E9384 100%);color:#fff;overflow:hidden}
-.su-hero-eyebrow{font-size:13px;font-weight:800;color:#8FF0DF;letter-spacing:.01em}
+.su-hero{position:relative;border-radius:24px;padding:28px 22px 40px;background:linear-gradient(140deg,var(--plit-blue-900) 0%,var(--plit-blue-800) 62%,var(--plit-aqua-800) 100%);color:#fff;overflow:hidden}
+.su-hero-eyebrow{font-size:13px;font-weight:800;color:var(--plit-aqua-500);letter-spacing:.01em}
 .su-hero-title{margin-top:6px;font-size:28px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
 .su-hero-desc{margin-top:8px;max-width:34em;font-size:15px;line-height:1.6;color:rgba(255,255,255,.8)}
-.su-awning{position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 28px,rgba(143,240,223,.55) 28px 56px);
+.su-awning{position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 28px,rgb(var(--plit-aqua-500-rgb) / .55) 28px 56px);
  -webkit-mask:radial-gradient(circle at 14px 0,#000 13px,transparent 14px) 0 0/28px 14px repeat-x;mask:radial-gradient(circle at 14px 0,#000 13px,transparent 14px) 0 0/28px 14px repeat-x;opacity:.9}
 @media (min-width:768px){.su-hero{padding:40px 40px 52px}.su-hero-title{font-size:38px}}
 .su-persona{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 14px;border-radius:14px;background:rgb(var(--mint-tint));color:rgb(var(--ink));font-size:13px;line-height:1.5}
@@ -117,7 +117,7 @@
 .su-task-check input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
 .su-task-n{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:2px solid rgb(var(--line));font-weight:800;font-size:14px;color:rgb(var(--ink-soft))}
 .su-tasks>li.is-done .su-task-n{border-color:rgb(var(--mint));background:rgb(var(--mint));color:#fff}
-.su-task-check input:focus-visible+.su-task-n{outline:3px solid rgb(var(--cobalt));outline-offset:2px}
+.su-task-check input:focus-visible+.su-task-n{outline:2px solid rgb(var(--cobalt));outline-offset:2px}
 .su-permit{margin-top:10px;padding:12px;border-radius:12px;background:rgb(var(--paper))}
 .su-permit ul{display:grid;gap:4px;padding-left:1.1rem;list-style:disc;font-size:13px;color:rgb(var(--ink-soft))}
 .su-adm-list{display:grid;gap:6px;margin-top:6px}

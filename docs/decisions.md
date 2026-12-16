@@ -99,3 +99,10 @@
 ## D-069 헤더 메이트 칩은 메이트 화면(/my/mate)으로 연결 (2026-12-15)
 - 데모 v3.0 헤더 메이트 칩(GxPetHeaderChip)과 같은 모양·위치(포인트 왼쪽, 모바일은 메뉴 왼쪽)로 넣되, 데모는 MY(/my)로 가지만 정식 버전은 메이트 전용 화면이 있으므로 `/my/mate` 로 바로 보낸다.
 - 표시 코스튬은 서버가 정한 값(패스 만료 시 프리미엄 코스튬 숨김)을 그대로 쓴다. 메이트가 없으면 칩을 숨긴다(가짜 메이트를 보여주지 않음).
+
+## D-070 브랜드 컬러·로고 교체 — 색과 로고는 데모 v3.0 기준에서 제외 (2026-12-16)
+- 대표 요청으로 새 로고(PLiT / plit)와 브랜드 컬러를 적용한다. 강조색은 **Luminous Blue(`plit-blue-*`)와 Aqua Splash(`plit-aqua-*`) 두 계열만** 쓴다. 기준 문서: `docs/brand-prompt.md`, 토큰: `apps/web/src/styles/brand/tokens.css`(+ RGB 채널 `tokens-rgb.css`), 로고: `apps/web/public/brand/logo`.
+- 화면 구조·간격·문구·기능은 데모 v3.0 과 같게 유지하고(D-057~), **색과 로고만** 데모와 달라도 된다. `demo/v3.0`·루트 `index.html` 은 수정하지 않는다. 나란히 비교(`e2e/demo-parity.mjs`)에서 색·로고 차이는 의도된 차이로 본다.
+- 기존 토큰 이름(cobalt·clear·gold·mint·sprout·night)은 유지하고 브랜드 토큰을 가리키게 한다: cobalt→blue-500(hover blue-700, tint blue-50), clear→aqua-500(글자는 blue-900), clear-deep→aqua-800, gold→blue-500, mint·sprout→aqua-800, night→blue-900. 새 코드는 `plit-blue-*`/`plit-aqua-*` 를 직접 써도 된다.
+- aqua-500 은 흰 배경 위 글자로 쓰지 않는다(1.8:1). 흰 배경의 아쿠아 글자는 aqua-800. 글자 대비는 WCAG AA 이상.
+- 빨강(`risk`)은 오류·삭제·품절·신고 같은 기능 경고에만 남긴다. 챌린지 카드의 "마감 임박 D-n" 은 경고가 아니라 강조로 보고 blue-500 으로 바꾼다. 메이트 일러스트(`pet-art.tsx`)와 추천인 화면의 동전 그림은 그림 색이라 그대로 둔다.

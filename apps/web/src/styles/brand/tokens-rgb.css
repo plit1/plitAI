@@ -1,0 +1,19 @@
+/* PLIT 브랜드 토큰의 RGB 채널 값 (tokens.css 와 같은 색).
+ * Tailwind 의 투명도 표기(bg-plit-blue-500/25)와 기존 rgb(var(--x) / a) 형식에서 쓰기 위한 것.
+ * tokens.css 의 색을 바꾸면 여기도 같이 바꾼다.
+ */
+:root {
+  --plit-blue-900-rgb: 18 24 72;
+  --plit-blue-800-rgb: 26 35 112;
+  --plit-blue-700-rgb: 36 50 163;
+  --plit-blue-500-rgb: 45 60 191;
+  --plit-blue-400-rgb: 85 99 214;
+  --plit-blue-100-rgb: 221 225 247;
+  --plit-blue-50-rgb: 238 240 252;
+  --plit-aqua-800-rgb: 31 98 102;
+  --plit-aqua-700-rgb: 43 124 128;
+  --plit-aqua-600-rgb: 62 156 160;
+  --plit-aqua-500-rgb: 133 206 209;
+  --plit-aqua-200-rgb: 199 233 234;
+  --plit-aqua-50-rgb: 237 248 248;
+}

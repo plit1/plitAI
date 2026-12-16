@@ -27,7 +27,7 @@ export function ButtonLink({ href, variant = 'primary', size = 'md', className, 
   return <Link href={href} prefetch={prefetch} className={cx(BTN, SIZE[size], VARIANT[variant], className)}>{children}</Link>;
 }
 
-const TAG = { cobalt: 'bg-cobalt-tint text-cobalt', clear: 'bg-clear text-night', risk: 'bg-risk-tint text-risk', gold: 'bg-gold-tint text-gold', mute: 'bg-ink/5 text-ink-soft', dark: 'bg-night text-white' };
+const TAG = { solid: 'bg-cobalt text-white', cobalt: 'bg-cobalt-tint text-cobalt', clear: 'bg-clear text-night', risk: 'bg-risk-tint text-risk', gold: 'bg-gold-tint text-gold', mute: 'bg-ink/5 text-ink-soft', dark: 'bg-night text-white' };
 export type TagTone = keyof typeof TAG;
 export function Tag({ tone = 'mute', className, children }: { tone?: TagTone; className?: string; children: ReactNode }) {
   return <span className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold', TAG[tone], className)}>{children}</span>;

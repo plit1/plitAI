@@ -4,15 +4,23 @@
 
 :root {
   --paper: 243 245 250; --surface: 255 255 255; --ink: 14 21 48; --ink-soft: 74 83 115; --ink-mute: 128 136 163; --line: 221 225 236;
-  --cobalt: 36 67 245; --cobalt-deep: 22 48 196; --cobalt-tint: 230 234 255; --clear-deep: 98 128 0; --clear-tint: 242 252 210;
-  --risk: 226 64 48; --risk-tint: 253 231 228; --gold: 196 120 0; --gold-tint: 254 242 220; --mint: 14 147 132; --mint-tint: 230 247 244; --sprout: 122 158 78;
+  /* 강조색은 브랜드 토큰만 가리킨다 (D-070). 이름은 데모 v3.0 과 같게 유지. 빨강(risk)은 오류·삭제 같은 기능 경고에만 */
+  --cobalt: var(--plit-blue-500-rgb); --cobalt-deep: var(--plit-blue-700-rgb); --cobalt-tint: var(--plit-blue-50-rgb);
+  --clear: var(--plit-aqua-500-rgb); --clear-deep: var(--plit-aqua-800-rgb); --clear-tint: var(--plit-aqua-50-rgb);
+  --night: var(--plit-blue-900-rgb);
+  --gold: var(--plit-blue-500-rgb); --gold-tint: var(--plit-blue-50-rgb);
+  --mint: var(--plit-aqua-800-rgb); --mint-tint: var(--plit-aqua-50-rgb); --sprout: var(--plit-aqua-800-rgb);
+  --risk: 226 64 48; --risk-tint: 253 231 228;
   color-scheme: light;
   box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 html { scroll-padding-top: env(safe-area-inset-top, 0px); -webkit-text-size-adjust: 100%; }
 html, body { height: 100%; }
 body { @apply bg-paper text-ink font-sans antialiased; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 3px solid rgb(var(--cobalt)); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid rgb(var(--cobalt)); outline-offset: 2px; border-radius: 8px; }
+a:not([class]) { color: rgb(var(--cobalt)); }
+a:not([class]):hover { color: rgb(var(--cobalt-deep)); }
+input[type=checkbox], input[type=radio], input[type=range], progress { accent-color: rgb(var(--cobalt)); }
 .card { @apply rounded-2xl bg-surface border border-ink-line/70 shadow-[0_1px_2px_rgba(14,21,48,.04)]; }
 .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:bg-ink-line disabled:text-ink-mute focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt; }
 .btn-primary { @apply btn bg-cobalt text-white hover:bg-cobalt-deep; }
@@ -27,3 +35,12 @@ body { @apply bg-paper text-ink font-sans antialiased; -webkit-tap-highlight-col
 .plit-pet-bob { animation: plit-pet-bob 2.6s ease-in-out infinite; }
 .plit-pet-bob.is-slow { animation: plit-pet-bob-slow 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .plit-pet-bob { animation: none; } }
+
+/* PLIT 브랜드 (D-070) — 값은 모두 브랜드 토큰 */
+.plit-cta { background: var(--plit-aqua-500); color: var(--plit-blue-900); transition: background-color .2s; }
+.plit-cta:hover { background: var(--plit-aqua-200); }
+.plit-nav-active { position: relative; }
+.plit-nav-active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; border-radius: 2px; background: rgb(var(--cobalt)); }
+.plit-bar { height: 4px; max-width: 180px; overflow: hidden; border-radius: 999px; background: var(--plit-blue-50); }
+.plit-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--plit-aqua-500), var(--plit-blue-500)); }
+.plit-badge-hot { display: inline-flex; align-items: center; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; line-height: 1.4; background: var(--plit-aqua-50); color: var(--plit-aqua-800); }
