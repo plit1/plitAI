@@ -26,23 +26,21 @@ function TodayBar({ enrollments }: { enrollments: MyEnrollment[] }) {
   if (!e || !e.record) return null;
   const left = Math.max(0, e.record.recommendedMin - e.record.todayMin);
   return (
-    <Link href={`/dashboard/${e.id}`} className="mb-4 flex min-h-[48px] items-center gap-3 rounded-xl bg-surface px-4 py-2.5">
-      <span className="num rounded-md bg-night px-2 py-0.5 text-xs font-bold text-clear">{dLabel(e.offering.examDaysLeft)}</span>
+    <Link href={`/dashboard/${e.id}`} className="group mb-4 flex min-h-[48px] items-center gap-3 rounded-xl bg-surface px-4 py-2.5">
+      <span className="num rounded-md bg-cobalt px-2 py-0.5 text-xs font-bold text-white">{dLabel(e.offering.examDaysLeft)}</span>
       <span className="min-w-0 flex-1 truncate text-sm">
         <span className="font-semibold">오늘 할 일</span>
         <span className="text-ink-soft"> · {e.offering.certName} {left > 0 ? `${left}분 더 공부하면 Mission CLEAR` : '오늘 권장량 달성'}</span>
       </span>
-      <span className="hidden shrink-0 text-sm font-semibold text-cobalt sm:inline">대시보드 바로가기</span>
-      <ChevronRight size={18} className="shrink-0 text-ink-mute" aria-hidden />
+      <span className="hidden shrink-0 text-sm font-semibold text-cobalt group-hover:text-cobalt-deep sm:inline">대시보드 바로가기</span>
+      <ChevronRight size={18} className="shrink-0 text-cobalt group-hover:text-cobalt-deep" aria-hidden />
     </Link>
   );
 }
 
-const TONE = {
-  night: { bg: 'bg-night', text: 'text-white', sub: 'text-white/70', eyebrow: 'text-clear', cta: 'bg-clear text-night' },
-  cobalt: { bg: 'bg-[#2443F5]', text: 'text-white', sub: 'text-white/75', eyebrow: 'text-clear', cta: 'bg-white text-[#1630C4]' },
-  clear: { bg: 'bg-clear', text: 'text-night', sub: 'text-night/70', eyebrow: 'text-night/60', cta: 'bg-night text-white' },
-};
+/** 배너 톤. 브랜드 적용 후 모든 슬라이드는 blue-900 배경 · aqua-500 라벨 · aqua-500 CTA (D-070). 슬라이드 데이터의 tone 이름은 유지 */
+const HERO = { bg: 'bg-night', text: 'text-white', sub: 'text-white/70', eyebrow: 'text-clear', cta: 'plit-cta' };
+const TONE = { night: HERO, cobalt: HERO, clear: HERO };
 interface Slide { id: string; room?: boolean; eyebrow: string; title: string; desc: string; chips?: string[]; cta: string; cta2?: string; to: string; certId?: string; tone: keyof typeof TONE }
 
 /** 기획전 배너 (데모 wce·Tw). 대표 챌린지 인원·마감일은 서버 값으로 채운다. */
@@ -94,9 +92,9 @@ function Banner({ list, enrolled }: { list: Offering[]; enrolled: Set<string> })
         {o.certId && <CertPhoto cert={{ id: o.certId, name: o.title.replace('\n', ' '), field: 'biz' }} big className="hidden aspect-square w-[180px] rounded-2xl sm:block md:w-[240px]" />}
       </div>
       <div className="absolute bottom-4 right-4 flex items-center gap-1">
-        <button type="button" onClick={() => setI((x) => (x - 1 + n) % n)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white" aria-label="이전 배너"><ChevronLeft size={18} aria-hidden /></button>
-        <span className="num min-w-[44px] rounded-full bg-black/25 px-2 py-1.5 text-center text-xs font-bold text-white" aria-live="polite">{(i % n) + 1} / {n}</span>
-        <button type="button" onClick={() => setI((x) => (x + 1) % n)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white" aria-label="다음 배너"><ChevronRight size={18} aria-hidden /></button>
+        <button type="button" onClick={() => setI((x) => (x - 1 + n) % n)} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.12] text-white" aria-label="이전 배너"><ChevronLeft size={18} aria-hidden /></button>
+        <span className="num min-w-[44px] rounded-full bg-white/[0.12] px-2 py-1.5 text-center text-xs font-bold text-white" aria-live="polite">{(i % n) + 1} / {n}</span>
+        <button type="button" onClick={() => setI((x) => (x + 1) % n)} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.12] text-white" aria-label="다음 배너"><ChevronRight size={18} aria-hidden /></button>
       </div>
     </section>
   );
@@ -116,7 +114,8 @@ function Ranking({ ranked }: { ranked: Offering[] }) {
                 <span className={cx('num w-6 shrink-0 text-center text-xl font-extrabold', r < 3 ? 'text-cobalt' : 'text-ink-mute')}>{r + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[15px] font-semibold">{o.certName}</div>
-                  <div className="text-xs"><span className="num font-bold text-cobalt">{s.pct}%</span> <span className="text-ink-mute">모집 · {s.total}명</span></div>
+                  <div className="plit-bar mt-1" aria-hidden><div className="plit-bar-fill" style={{ width: `${Math.min(100, s.pct)}%` }} /></div>
+                  <div className="mt-0.5 flex items-center gap-1 text-xs"><span className="num font-bold text-cobalt">{s.pct}%</span><span className="text-ink-mute">모집 · {s.total}명</span>{s.pct >= 90 && <span className="plit-badge-hot">마감 임박</span>}</div>
                 </div>
                 <CertPhoto cert={{ id: o.certId, name: o.certName, field: o.field }} className="h-14 w-14 shrink-0 rounded-lg" />
               </Link>
@@ -138,7 +137,7 @@ function Categories({ value, onPick }: { value: string; onPick: (id: string) => 
           return (
             <li key={c.id}>
               <button type="button" onClick={() => onPick(c.id)} aria-pressed={on} className="flex w-[68px] flex-col items-center gap-1.5 rounded-xl py-1.5 md:w-[88px]">
-                <span className={cx('flex h-14 w-14 items-center justify-center rounded-2xl transition md:h-16 md:w-16', on && 'ring-2 ring-ink ring-offset-2 ring-offset-paper')} style={{ background: c.id === 'all' ? 'rgb(var(--surface))' : art.bg }}>
+                <span className={cx('flex h-14 w-14 items-center justify-center rounded-2xl transition md:h-16 md:w-16', on && 'shadow-[inset_0_0_0_2px_rgb(var(--cobalt))]')} style={{ background: on || c.id === 'all' ? 'rgb(var(--surface))' : art.bg }}>
                   {c.id === 'all' ? <LayoutGrid size={26} className="text-ink" aria-hidden /> : <Icon size={26} color={art.fg} strokeWidth={1.8} aria-hidden />}
                 </span>
                 <span className={cx('text-xs font-semibold md:text-[13px]', on ? 'text-ink' : 'text-ink-soft')}>{c.label}</span>

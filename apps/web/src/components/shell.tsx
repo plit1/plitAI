@@ -35,10 +35,30 @@ export function LineIcon({ d, size = 18, className }: { d: string; size?: number
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+/** 로고 SVG 의 가로세로 비율 (public/brand/logo 의 viewBox). 로고의 비율·색·점 위치는 바꾸지 않는다. */
+const LOGO_RATIO = { upper: 2156 / 705, lower: 1625 / 932 } as const;
+type LogoVariant = keyof typeof LOGO_RATIO;
+type LogoTone = 'color' | 'white' | 'mono';
+
+function LogoMark({ variant, tone, height }: { variant: LogoVariant; tone: LogoTone; height: number }) {
+  const src = `/brand/logo/plit-logo-${variant}${tone === 'color' ? '' : `-${tone}`}.svg`;
+  const box = { display: 'block', height, width: height * LOGO_RATIO[variant] } as const;
+  // mono 는 글자색(currentColor)을 따르도록 마스크로 칠한다
+  if (tone === 'mono') return <span role="img" aria-label="PLIT" style={{ ...box, background: 'currentColor', WebkitMask: `url(${src}) center / contain no-repeat`, mask: `url(${src}) center / contain no-repeat` }} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="PLIT" draggable={false} style={box} />;
+}
+
+/**
+ * PLIT 로고 (D-070). variant: upper(대문자 PLiT) · lower(소문자 plit) · auto(모바일 lower, md 이상 upper).
+ * tone: color(기본) · white(어두운 배경) · mono(글자색). height 는 대문자 기준 px.
+ */
+export function Logo({ variant = 'auto', tone = 'color', height = 26, className }: { variant?: LogoVariant | 'auto'; tone?: LogoTone; height?: number; className?: string }) {
+  if (variant !== 'auto') return <span className={cx('inline-flex items-center', className)}><LogoMark variant={variant} tone={tone} height={height} /></span>;
   return (
-    <span className={cx('num num-x inline-flex items-end text-[22px] leading-none tracking-tight', className)} aria-label="PLIT">
-      PL<span className="mx-[2px] inline-block h-[0.78em] w-[0.26em] -skew-x-12 rounded-[2px] bg-clear" aria-hidden />T
+    <span className={cx('inline-flex items-center', className)}>
+      <span className="md:hidden"><LogoMark variant="lower" tone={tone} height={28} /></span>
+      <span className="hidden md:flex"><LogoMark variant="upper" tone={tone} height={height} /></span>
     </span>
   );
 }
@@ -113,7 +133,7 @@ function DesktopNav() {
       <div ref={m1} className="rf-nav-measure" aria-hidden="true">{NAV.map((r) => <span key={r.to} className={base}>{r.label}</span>)}<More /></div>
       <div ref={m2} className="rf-nav-measure" aria-hidden="true">{NAV.map((r) => <span key={r.to} className={cx(base, 'rf-nav-c')}>{r.label}</span>)}<More c /></div>
       {shown.map((r) => (
-        <Link key={r.to} href={r.to} prefetch={false} aria-current={navMatch(r, path) ? 'page' : undefined} className={cx(base, compact && 'rf-nav-c', navMatch(r, path) ? 'text-ink' : 'text-ink-mute hover:text-ink')}>{r.label}</Link>
+        <Link key={r.to} href={r.to} prefetch={false} aria-current={navMatch(r, path) ? 'page' : undefined} className={cx(base, compact && 'rf-nav-c', navMatch(r, path) ? 'text-ink plit-nav-active' : 'text-ink-mute hover:text-ink')}>{r.label}</Link>
       ))}
       {hidden.length > 0 && (
         <div ref={ref} className="rf-nav-more">
@@ -290,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const on = tabMatch(path, t.match); const I = t.icon;
             return (
               <li key={t.to}>
-                <Link href={t.to} prefetch={false} aria-current={on ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', on ? 'text-ink' : 'text-ink-mute')}>
+                <Link href={t.to} prefetch={false} aria-current={on ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', on ? 'text-cobalt' : 'text-ink-mute')}>
                   <I size={21} strokeWidth={on ? 2.4 : 1.8} aria-hidden />{t.label}
                 </Link>
               </li>

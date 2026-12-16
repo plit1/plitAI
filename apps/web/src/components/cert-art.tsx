@@ -5,15 +5,16 @@
 import { BookOpen, Briefcase, Coffee, Flower2, HardHat, HeartPulse, Languages, Laptop, Scissors, type LucideIcon } from 'lucide-react';
 
 export interface FieldArt { bg: string; fg: string; accent: string; icon: LucideIcon }
+/** 분야 색: 브랜드 blue · aqua 두 계열을 번갈아 쓴다 (D-070). 값은 브랜드 토큰(CSS 변수) */
 export const FIELD_ART: Record<string, FieldArt> = {
-  care: { bg: '#DDF1EA', fg: '#0F6B55', accent: '#9FDCC6', icon: HeartPulse },
-  beauty: { bg: '#FBE3EA', fg: '#A3264D', accent: '#F4B3C6', icon: Scissors },
-  food: { bg: '#F6E8D6', fg: '#8A4B12', accent: '#E9C79B', icon: Coffee },
-  life: { bg: '#E9F3D9', fg: '#4D6B12', accent: '#C6DF9C', icon: Flower2 },
-  office: { bg: '#DFE6FF', fg: '#1E3BD1', accent: '#B4C3FF', icon: Laptop },
-  edu: { bg: '#FFF1C9', fg: '#8A6100', accent: '#F7D97A', icon: BookOpen },
-  biz: { bg: '#E3E6EE', fg: '#1F2A4A', accent: '#C1C7D8', icon: Briefcase },
-  lang: { bg: '#E6E0FA', fg: '#5130B8', accent: '#C9BBF5', icon: Languages },
+  care: { bg: 'var(--plit-blue-50)', fg: 'var(--plit-blue-500)', accent: 'var(--plit-blue-100)', icon: HeartPulse },
+  beauty: { bg: 'var(--plit-aqua-50)', fg: 'var(--plit-aqua-800)', accent: 'var(--plit-aqua-200)', icon: Scissors },
+  food: { bg: 'var(--plit-blue-50)', fg: 'var(--plit-blue-500)', accent: 'var(--plit-blue-100)', icon: Coffee },
+  life: { bg: 'var(--plit-aqua-50)', fg: 'var(--plit-aqua-800)', accent: 'var(--plit-aqua-200)', icon: Flower2 },
+  office: { bg: 'var(--plit-blue-50)', fg: 'var(--plit-blue-500)', accent: 'var(--plit-blue-100)', icon: Laptop },
+  edu: { bg: 'var(--plit-aqua-50)', fg: 'var(--plit-aqua-800)', accent: 'var(--plit-aqua-200)', icon: BookOpen },
+  biz: { bg: 'var(--plit-blue-50)', fg: 'var(--plit-blue-500)', accent: 'var(--plit-blue-100)', icon: Briefcase },
+  lang: { bg: 'var(--plit-aqua-50)', fg: 'var(--plit-aqua-800)', accent: 'var(--plit-aqua-200)', icon: Languages },
 };
 const art = (field: string) => FIELD_ART[field] ?? FIELD_ART.biz;
 

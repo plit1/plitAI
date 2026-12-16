@@ -6,7 +6,25 @@
 - 브랜치: `develop` (Phase 9 `feature/phase9-launch-readiness` 반영). 스테이징 가동 중 — develop push 시 자동 배포 + quick 점검
 - 완료 Phase: 0~9 (개발 범위). **출시는 승인·외부 계약·법률 항목 대기** → `docs/launch-checklist.md`
 - 장애·운영 절차: `docs/runbook.md`
+- **브랜드 컬러·로고 교체(D-070)** — 브랜치 `feature/plit-brand`, develop 대상 PR 승인 대기 (세션 10)
 - **진행 중: 데모 v3.0 화면 맞추기(2안)** — P0~P8 완료 (develop 반영·스테이징 배포) — 브랜치 `feature/demo-v3-parity`, 계획 `docs/demo-parity-plan.md`, 결정 D-057~D-061
+
+## 세션 10 (2026-12-16) — 브랜드 컬러·로고 교체 (D-070)
+### 완료 (브랜치 `feature/plit-brand`)
+- 기준: `docs/brand-prompt.md`. 강조색은 Luminous Blue · Aqua Splash 두 계열만, 색과 로고만 바꾸고 구조·문구·기능은 그대로
+- 토큰: `src/styles/brand/tokens.css`(브랜드 원본) + `tokens-rgb.css`(RGB 채널), Tailwind `plit.blue.50~900`·`plit.aqua.50~800` 추가, 기존 cobalt·clear·gold·mint·sprout·night 를 브랜드 토큰에 연결(`globals.css`), 포커스 링 2px blue-500 + 2px offset
+- 로고: `<Logo variant="upper|lower|auto" tone="color|white|mono" height />` (`components/shell.tsx`), SVG 는 `public/brand/logo`. 헤더는 데스크톱 upper 26px · 모바일 lower, 소개·챌린지 상세의 어두운 배경은 white
+- 홈: 배너 5장 모두 blue-900 배경 · aqua-500 라벨 · aqua-500 CTA(hover aqua-200), 배너 버튼 흰색 12%, D-day 배지 blue-500, 대시보드 바로가기 hover blue-700, 인기 랭킹 진행 바(aqua→blue)·모집률 90% 이상 "마감 임박" 배지, 카테고리 선택 흰 배경 + blue-500 테두리
+- 분야 색(`cert-art.tsx`) blue-50/aqua-50 번갈아, 카드 "마감 임박 D-n" blue-500(Tag `solid`), 하단 탭 선택 blue-500, 광고 카드 blue/aqua, 스터디룸 채팅 버튼 그림자·hover, 추천인·AI 부스터·취업·창업 CSS 의 라임·청록 → 토큰
+- 파비콘(SVG + 32px PNG)·애플 터치 아이콘·`app/manifest.ts`(192·512px), themeColor #2D3CBF
+- 실력 점검 결과의 "합격권 미달" 배지: gold 배경이 blue-500 이 되면서 남색 글자 대비가 부족해져 흰 글자로 변경
+
+### 기능 상태 (세션 10 변경분)
+| 항목 | 상태 |
+|---|---|
+| 브랜드 토큰·로고·아이콘 적용 | 개발 및 테스트 완료 — 웹 typecheck·build 통과, 브라우저 E2E core-flow 통과, 로컬 홈 1440px·390px 화면 확인 |
+| 스테이징 반영 | 승인 필요 — develop 머지 시 자동 배포 |
+| 홈 외 화면의 색 확인 | 일부 — 공통 토큰으로 바뀌었고 core-flow 화면은 지나갔지만, 화면별 캡처 비교는 하지 않음 |
 
 ## 세션 9 (2026-12-14) — 데모 v3.0 화면 맞추기 (2안: 서버 유지 + 화면 교체)
 ### 완료 (브랜치 `feature/demo-v3-parity`)
