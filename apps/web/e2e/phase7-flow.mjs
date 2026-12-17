@@ -15,7 +15,7 @@ const step = (n, m) => console.log(`✓ [${n}] ${m}`);
 const stamp = Date.now();
 
 const browser = await chromium.launch();
-const newPage = async (opts) => { const p = await (await browser.newContext(opts)).newPage(); p.on('pageerror', (e) => { console.error('PAGE ERROR', e.message); process.exitCode = 1; }); p.on('dialog', (d) => d.accept(p.__answer ?? undefined)); return p; };
+const newPage = async (opts) => { const p = await (await browser.newContext(opts)).newPage(); p.on('pageerror', (e) => { console.error('PAGE ERROR', e.message); process.exitCode = 1; }); p.on('dialog', (d) => d.accept(p.__answers?.shift() ?? p.__answer ?? undefined)); return p; };
 async function signup(page, email, nick, url = `${WEB}/signup`) {
   await page.goto(url); await page.waitForLoadState('networkidle');
   await page.getByLabel('이메일').fill(email); await page.getByLabel(/비밀번호/).fill('abcd1234'); await page.getByLabel(/닉네임/).fill(nick);
@@ -139,6 +139,44 @@ try {
   await adm.getByText(/인정 매출 .*30,000원/).waitFor();
   await adm.screenshot({ path: `${OUT}/p7-admin-ads.png`, fullPage: true });
   step(7, `광고: 홈 목록 ${idx}장 뒤 광고 카드 → 노출·클릭·폼시작·신청 이벤트(${ev}) → 예시 광고 고지 → 관리자 유효 승인 → 인정 매출 30,000원`);
+
+  // 7-1. 광고주 월 정산: 지난달 실제(비데모) 광고주 원장 → 초안 → 확정 → 세금계산서 요청(외부 연동 대기) → 승인번호 → 입금
+  const lm = sql(`SELECT to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Seoul') - interval '1 month'), 'YYYY-MM')`);
+  const ymd = sql(`SELECT to_char(now() AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD')`);
+  const lmDay = (d) => `((date_trunc('month', now() AT TIME ZONE 'Asia/Seoul') - interval '1 month' + interval '${d} days') AT TIME ZONE 'Asia/Seoul')`;
+  sql(`INSERT INTO "AdCampaign" (id, category, "advertiserName", title, description, detail, "ctaText", "cpaPrice", "targetFields", topics, status, "isDemo", "updatedAt") VALUES ('e2e-real', 'ACADEMY', 'E2E광고주', 't', 'd', '{}', 'c', 15005, '{all}', '{t}', 'PAUSED', false, now())`);
+  sql(`INSERT INTO "AdRevenueEntry" (id, "leadId", "campaignId", type, amount, "dedupeKey", "createdAt") VALUES ('e2e-r1','l1','e2e-real','CREDIT',15005,'CREDIT:e2e-l1', ${lmDay(10)}), ('e2e-r2','l2','e2e-real','CREDIT',15005,'CREDIT:e2e-l2', ${lmDay(11)})`);
+  await adm.goto(`${WEB}/admin/settlement`);
+  const st = adm.getByRole('region', { name: '광고주 월 정산' });
+  if ((await st.getByLabel('정산 월').inputValue()) !== lm) throw new Error('기본 정산 월이 지난달이 아님');
+  await st.getByRole('button', { name: '정산 초안 만들기' }).click();
+  await st.getByText('정산 초안을 만들었어요.').waitFor();
+  const srow = st.getByRole('row', { name: /E2E광고주/ });
+  await srow.getByText('30,010원', { exact: true }).waitFor();
+  await srow.getByText('3,001원', { exact: true }).waitFor();
+  await srow.getByText('33,011원', { exact: true }).waitFor();
+  await srow.getByRole('button', { name: 'E2E광고주 1차 확정' }).click();
+  await st.getByText('정산을 확정했어요.').waitFor();
+  adm.__answers = ['123-45-67892', '(주)E2E광고주'];
+  await srow.getByRole('button', { name: 'E2E광고주 1차 세금계산서 요청' }).click();
+  await st.getByText('사업자등록번호를 다시 확인해 주세요.').waitFor();
+  adm.__answers = ['123-45-67891', '(주)E2E광고주'];
+  await srow.getByRole('button', { name: 'E2E광고주 1차 세금계산서 요청' }).click();
+  await st.getByText(/세금계산서 발행 요청을 기록했어요/).waitFor();
+  await srow.getByText('(주)E2E광고주 · 123-45-67891').waitFor();
+  adm.__answers = ['20261205-41000000-0000E2E1', ymd];
+  await srow.getByRole('button', { name: 'E2E광고주 1차 승인번호 기록' }).click();
+  await st.getByText('승인번호를 기록했어요.').waitFor();
+  adm.__answers = [ymd];
+  await srow.getByRole('button', { name: 'E2E광고주 1차 입금 확인' }).click();
+  await st.getByText('입금 확인을 기록했어요.').waitFor();
+  await srow.getByText('승인 20261205-41000000-0000E2E1').waitFor();
+  adm.__answers = undefined;
+  const st8 = sql(`SELECT status || ':' || "supplyAmount" || ':' || "vatAmount" FROM "AdSettlement" WHERE "advertiserName"='E2E광고주'`);
+  if (st8 !== 'PAID:30010:3001') throw new Error('정산 DB 상태 이상: ' + st8);
+  const au = sql(`SELECT count(DISTINCT action) FROM "AdminAuditLog" WHERE action IN ('AD_SETTLEMENT_GENERATE','AD_SETTLEMENT_CONFIRM','AD_INVOICE_REQUEST','AD_INVOICE_RECORD','AD_SETTLEMENT_PAID')`);
+  if (au !== '5') throw new Error('정산 감사 로그 누락: ' + au);
+  step('7-1', '광고주 월 정산: 지난달 원장 → 초안(공급 30,010·부가세 3,001) → 확정 → 사업자번호 검증 → 세금계산서 요청 기록 → 승인번호 → 입금 · 감사 로그 5종');
 
   // 8. 모바일
   const m = await newPage({ ...devices['iPhone 13'] });

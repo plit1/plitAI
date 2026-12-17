@@ -1275,6 +1275,40 @@ model AdRevenueEntry {
   @@index([campaignId, createdAt])
 }
 
+/// 광고주 월 정산 (KST 월 기준, AdRevenueEntry 원장 집계 스냅샷). 금액은 원 정수.
+/// 세금계산서 전자 발행은 외부 연동 대기 — 여기에는 요청·발행 결과(번호)만 기록
+model AdSettlement {
+  id                String    @id @default(cuid())
+  period            String // YYYY-MM (KST)
+  advertiserName    String
+  revision          Int       @default(1) // VOID 후 재생성 시 +1
+  creditCount       Int
+  creditAmount      Int
+  reversalCount     Int
+  reversalAmount    Int
+  supplyAmount      Int // 순액 = 공급가액 (CPA 단가는 부가세 별도로 간주 — D-074)
+  vatAmount         Int
+  totalAmount       Int
+  entryIds          String[] // 집계에 포함한 원장 행 (재현용)
+  isDemo            Boolean   @default(false) // 데모 광고주 — 세금계산서 요청 불가
+  status            String    @default("DRAFT") // DRAFT | CONFIRMED | INVOICE_REQUESTED | INVOICED | PAID | VOID
+  bizNo             String? // 광고주 사업자등록번호 (세금계산서 요청 시)
+  bizName           String?
+  invoiceNo         String? // 외부 시스템에서 발행된 승인번호 (수기 기록)
+  invoiceIssuedAt   DateTime?
+  paidAt            DateTime?
+  note              String?
+  voidReason        String?
+  createdById       String
+  confirmedById     String?
+  confirmedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([period, advertiserName, revision])
+  @@index([period, status])
+}
+
 // ── 나의 시험정보 (데모 v3.0 ExInfo) — 단계별 수험번호. 번호는 AES-256-GCM 암호문만 저장, 화면은 마스킹 ──
 enum ExamYn {
   UNKNOWN

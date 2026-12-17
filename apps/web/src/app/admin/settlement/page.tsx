@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
 import { Spinner } from '@/components/ui';
 import { AdminError, AdminShell } from '@/components/admin';
+import { AdSettlements } from '@/components/ad-settlement';
 
 interface Row { period: string; paidCount: number; paidAmount: number; refundCount: number; refundAmount: number; netAmount: number; supply: number; vat: number }
 interface Revenue { rows: Row[]; total: Omit<Row, 'period'>; note: string }
@@ -59,6 +60,7 @@ export default function Settlement() {
           <p className="text-[11px] text-ink-mute">{rev.data!.note} 결제는 승인일, 환불은 환불일(한국 시간) 기준이에요.</p>
         </>
       )}
+      <AdSettlements canEdit={me?.role === 'SUPER_ADMIN'} />
       <section className="card p-4" aria-label="포인트">
         <h2 className="text-sm font-bold">포인트</h2>
         {pt.data && <p className="mt-1 text-sm">미사용 잔액 {pts(pt.data.outstandingBalance)} · 실제 가치 포인트 {pts(pt.data.outstandingLive)}</p>}
