@@ -112,7 +112,7 @@ export class AuthService {
    * 소셜 로그인: (provider, providerUserId) 로 기존 연결 조회 → 없으면 신규 가입.
    * 같은 이메일의 기존 계정이 있어도 자동 병합하지 않는다 (계정 탈취 방지) → 로그인 후 '계정 연결'로만 병합.
    */
-  async loginWithIdentity(provider: AuthProvider, profile: { providerUserId: string; email?: string | null; nickname?: string | null }, consents: ConsentType[]) {
+  async loginWithIdentity(provider: AuthProvider, profile: { providerUserId: string; email?: string | null; nickname?: string | null }, consents: ConsentType[], invite: { ref?: string; offeringId?: string; ip?: string; ua?: string } = {}) {
     const found = await this.prisma.authIdentity.findUnique({ where: { provider_providerUserId: { provider, providerUserId: profile.providerUserId } }, include: { user: true } });
     if (found) {
       if (found.user.status !== 'ACTIVE') throw new AppError('ACCOUNT_UNAVAILABLE', '이용할 수 없는 계정이에요.', HttpStatus.FORBIDDEN);
@@ -125,8 +125,12 @@ export class AuthService {
     const missing = REQUIRED_CONSENTS.filter((c) => !consents.includes(c));
     if (missing.length) throw new AppError('CONSENT_REQUIRED', '필수 약관에 동의해주세요.', HttpStatus.BAD_REQUEST, { missing });
     const user = await this.prisma.$transaction(async (tx) => {
-      const u = await this.createUser(tx, { email, nickname: (profile.nickname || '플릿러').slice(0, 12), emailVerified: !!email }, consents);
+      // 소셜로 처음 가입할 때도 이메일 가입과 같은 규칙으로 추천 귀속 (정지 계정 코드는 무시, 기존 회원 로그인에는 적용 안 함)
+      const referrer = invite.ref ? await tx.user.findUnique({ where: { referralCode: invite.ref.toUpperCase() } }) : null;
+      const usable = referrer && referrer.status === 'ACTIVE' ? referrer : null;
+      const u = await this.createUser(tx, { email, nickname: (profile.nickname || '플릿러').slice(0, 12), emailVerified: !!email, referredById: usable?.id }, consents);
       await tx.authIdentity.create({ data: { userId: u.id, provider, providerUserId: profile.providerUserId, email } });
+      if (usable) await this.referral.attribute(tx, u, usable, { ip: invite.ip, ua: invite.ua }, invite.offeringId);
       return u;
     });
     return { user, created: true };

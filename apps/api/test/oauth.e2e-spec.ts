@@ -113,4 +113,34 @@ describe('소셜 로그인·계정 연결 (e2e, 가짜 provider)', () => {
     const res = await http().delete('/api/v1/me/identities/kakao').set('Authorization', `Bearer ${r.body.accessToken}`).expect(400);
     expect(res.body.code).toBe('LAST_LOGIN_METHOD');
   });
+
+  it('추천 코드로 소셜 첫 가입 → 추천 귀속(초대 챌린지 포함), 기존 회원 로그인·잘못된 코드·정지 회원 코드는 귀속 안 함', async () => {
+    const referrer = await h.signup(app);
+    const code = (await h.prisma.user.findUniqueOrThrow({ where: { id: referrer.id } })).referralCode;
+    profiles.set('r1', { id: 9101, kakao_account: { is_email_verified: true, email: 'ref1@test.plit', profile: { nickname: '초대받음' } } });
+    const st = await start(`/api/v1/auth/oauth/kakao/start?consents=TERMS,PRIVACY,AGE_14&ref=${code.toLowerCase()}&challengeId=industrial-safety-2027-1`);
+    await http().get(`/api/v1/auth/oauth/kakao/callback?code=r1&state=${encodeURIComponent(st)}`).expect(302);
+    const u = await h.prisma.user.findUniqueOrThrow({ where: { email: 'ref1@test.plit' } });
+    expect(u.referredById).toBe(referrer.id);
+    expect(await h.prisma.referralAttribution.findFirst({ where: { refereeId: u.id } })).toMatchObject({ referrerId: referrer.id, offeringId: 'industrial-safety-2027-1' });
+
+    // 같은 소셜 계정으로 다른 코드를 들고 다시 로그인해도 바뀌지 않음
+    const other = await h.signup(app);
+    const otherCode = (await h.prisma.user.findUniqueOrThrow({ where: { id: other.id } })).referralCode;
+    const st2 = await start(`/api/v1/auth/oauth/kakao/start?consents=TERMS,PRIVACY,AGE_14&ref=${otherCode}`);
+    await http().get(`/api/v1/auth/oauth/kakao/callback?code=r1&state=${encodeURIComponent(st2)}`).expect(302);
+    expect((await h.prisma.user.findUniqueOrThrow({ where: { id: u.id } })).referredById).toBe(referrer.id);
+    expect(await h.prisma.referralAttribution.count({ where: { refereeId: u.id } })).toBe(1);
+
+    // 형식이 틀린 코드는 무시하고 가입은 정상, 정지 회원 코드도 무시
+    profiles.set('r2', { id: 9102, kakao_account: { is_email_verified: true, email: 'ref2@test.plit', profile: { nickname: '코드오류' } } });
+    const st3 = await start(`/api/v1/auth/oauth/kakao/start?consents=TERMS,PRIVACY,AGE_14&ref=${encodeURIComponent('<x>')}`);
+    expect((await http().get(`/api/v1/auth/oauth/kakao/callback?code=r2&state=${encodeURIComponent(st3)}`).expect(302)).headers.location).toContain('/auth/callback');
+    expect((await h.prisma.user.findUniqueOrThrow({ where: { email: 'ref2@test.plit' } })).referredById).toBeNull();
+    await h.prisma.user.update({ where: { id: other.id }, data: { status: 'SUSPENDED' } });
+    profiles.set('r3', { id: 9103, kakao_account: { is_email_verified: true, email: 'ref3@test.plit', profile: { nickname: '정지코드' } } });
+    const st4 = await start(`/api/v1/auth/oauth/kakao/start?consents=TERMS,PRIVACY,AGE_14&ref=${otherCode}`);
+    await http().get(`/api/v1/auth/oauth/kakao/callback?code=r3&state=${encodeURIComponent(st4)}`).expect(302);
+    expect((await h.prisma.user.findUniqueOrThrow({ where: { email: 'ref3@test.plit' } })).referredById).toBeNull();
+  });
 });

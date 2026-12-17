@@ -13,6 +13,8 @@ const CONSENTS = [
   { id: 'MARKETING', label: '[선택] 이벤트·혜택 알림 수신', required: false },
 ];
 
+const SOCIAL_LABEL: Record<string, string> = { KAKAO: '카카오', NAVER: '네이버', GOOGLE: 'Google' };
+
 export default function Signup() {
   const router = useRouter();
   const { setSession } = useAuth();
@@ -24,6 +26,14 @@ export default function Signup() {
     setInviteOfferingId(q.get('challengeId') ?? undefined);
   }, []);
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});
+  const [social, setSocial] = useState<string[]>([]);
+  useEffect(() => { api<{ social: string[] }>('/auth/providers').then((r) => setSocial(r.social)).catch(() => {}); }, []);
+  /** 소셜로 가입: 동의 항목·추천 코드·초대 챌린지를 함께 넘긴다 (새로 가입하는 경우에만 추천 귀속) */
+  const socialStart = (p: string) => {
+    const q = new URLSearchParams({ consents: CONSENTS.filter((c) => agreed[c.id]).map((c) => c.id).join(','), redirect: '/finder' });
+    if (form.referralCode.trim()) { q.set('ref', form.referralCode.trim()); if (inviteOfferingId) q.set('challengeId', inviteOfferingId); }
+    window.location.href = `/api/v1/auth/oauth/${p.toLowerCase()}/start?${q}`;
+  };
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const requiredOk = CONSENTS.filter((c) => c.required).every((c) => agreed[c.id]);
   const all = CONSENTS.every((c) => agreed[c.id]);
@@ -53,6 +63,12 @@ export default function Signup() {
       </fieldset>
       {error && <p role="alert" className="text-sm text-risk">{error}</p>}
       <button className="btn-primary w-full" disabled={!requiredOk || busy}>{busy ? '가입 중…' : '가입하기'}</button>
+      {social.length > 0 && (
+        <div className="space-y-2 border-t border-ink-line pt-4" aria-label="소셜 계정으로 가입">
+          <p className="text-xs text-ink-mute">위 약관에 동의한 뒤 소셜 계정으로도 가입할 수 있어요.{form.referralCode && ' 추천 코드도 함께 적용돼요.'}</p>
+          {social.map((p) => <button type="button" key={p} disabled={!requiredOk} className="btn-ghost w-full border border-ink-line" onClick={() => socialStart(p)}>{SOCIAL_LABEL[p] ?? p}로 가입</button>)}
+        </div>
+      )}
       <p className="text-center text-xs text-ink-mute">이미 계정이 있나요? <Link href="/login" className="font-semibold text-cobalt">로그인</Link></p>
     </form>
   );

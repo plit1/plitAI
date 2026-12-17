@@ -119,10 +119,13 @@ export class AuthController {
   /** 소셜 로그인 시작: 동의 항목을 state 에 담아 provider 로 이동 */
   @Public()
   @Get('oauth/:provider/start')
-  async oauthStart(@Param('provider') raw: string, @Query('consents') consents = '', @Query('redirect') redirect = '/', @Res() res: Response) {
+  async oauthStart(@Param('provider') raw: string, @Query('consents') consents = '', @Query('redirect') redirect = '/', @Query('ref') ref: string | undefined, @Query('challengeId') challengeId: string | undefined, @Res() res: Response) {
     const p = this.oauth.parseProvider(raw);
     const list = consents.split(',').filter((c): c is ConsentType => c in ConsentType);
-    res.redirect(302, await this.oauth.authorizeUrl(p, list, redirect));
+    // 추천 코드(선택): 형식이 맞을 때만 서명된 state 에 실어 보낸다 — 새로 가입하는 경우에만 귀속
+    const okRef = ref && /^[A-Za-z0-9]{4,16}$/.test(ref) ? ref.toUpperCase() : undefined;
+    const okOffering = okRef && challengeId && /^[a-z0-9-]{3,80}$/.test(challengeId) ? challengeId : undefined;
+    res.redirect(302, await this.oauth.authorizeUrl(p, list, redirect, undefined, { ref: okRef, offeringId: okOffering }));
   }
 
   @Public()
@@ -137,7 +140,7 @@ export class AuthController {
         await this.auth.linkIdentity(s.uid, p, profile.providerUserId, profile.email);
         return res.redirect(302, `${origin}/my/account?linked=${p}`);
       }
-      const { user } = await this.auth.loginWithIdentity(p, profile, s.consents);
+      const { user } = await this.auth.loginWithIdentity(p, profile, s.consents, { ref: s.ref, offeringId: s.io, ...this.meta(req) });
       if (user.mfaEnabledAt) {
         const mfaToken = await this.mfa.issueStepToken(user.id);
         return res.redirect(302, `${origin}/login/mfa#token=${encodeURIComponent(mfaToken)}&next=${encodeURIComponent(s.redirect)}`);
