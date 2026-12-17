@@ -14,7 +14,7 @@ export function ChallengeCard({ o, rail, fav, enrolled, maxReward, onFav }: { o:
         <div className="relative overflow-hidden rounded-xl">
           <CertPhoto cert={cert} className="aspect-[4/3] w-full transition duration-300 group-hover:scale-[1.03]" />
           <div className="absolute bottom-2 left-2 flex gap-1">
-            {enrolled ? <Tag tone="clear">참여 중</Tag> : l.tone === 'risk' && <Tag tone="risk" className="!bg-risk !text-white">{l.label}</Tag>}
+            {enrolled ? <Tag tone="clear">참여 중</Tag> : l.tone === 'risk' && <Tag tone="solid">{l.label}</Tag>}
             {l.closed && <Tag tone="dark">{l.label}</Tag>}
           </div>
         </div>

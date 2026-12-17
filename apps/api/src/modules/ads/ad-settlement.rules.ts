@@ -1,6 +1,6 @@
 /** 광고 정산 규칙 (순수 함수). 금액은 원 정수. */
 
-/** CPA 단가는 공급가액(부가세 별도)으로 간주. 부가세 = 공급가액 × 10% 원 미만 절사 (세무 확인 전 잠정 — D-074) */
+/** CPA 단가는 공급가액(부가세 별도)으로 간주. 부가세 = 공급가액 × 10% 원 미만 절사 (세무 확인 전 잠정 — D-075) */
 export function vatOnSupply(supply: number) {
   const vat = supply > 0 ? Math.floor(supply / 10) : 0;
   return { supply, vat, total: supply + vat };

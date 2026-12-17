@@ -151,7 +151,7 @@ function Team() {
   return (
     <div className="rounded-2xl bg-surface p-6">
       <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-night"><Logo className="!text-[15px] text-white" /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-night"><Logo variant="lower" tone="white" height={24} /></span>
         <div><div className="font-bold">PLIT 합격관리팀</div><div className="text-sm text-ink-soft">챌린지 운영 · 학습전략 설계 · 합격 인증 검토</div></div>
       </div>
       <ul className="mt-5 space-y-2 text-sm">
@@ -240,7 +240,7 @@ export default function ChallengeDetail() {
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <Link href="/" className="font-semibold text-ink-soft hover:text-ink">{CATEGORIES.find((x) => x.id === c.field)?.label}</Link>
             <span className="text-ink-mute">·</span><span className="text-ink-mute">{c.qualType}</span>
-            {l.tone === 'risk' && <Tag tone="risk">{l.label}</Tag>}
+            {l.tone === 'risk' && <Tag tone="cobalt">{l.label}</Tag>}
           </div>
           <h1 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-4xl">{c.name}</h1>
           <p className="mt-2 text-[15px] text-ink-soft md:text-base">{c.tagline}</p>

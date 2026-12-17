@@ -67,7 +67,7 @@ export default function AboutPage() {
   return (
     <div className="plx-about">
       <section className="rounded-3xl bg-night p-8 text-white md:p-12">
-        <Logo className="text-[44px] md:text-[64px]" />
+        <Logo variant="upper" tone="white" height={48} />
         <h1 className="plx-about-h1 mt-6 font-bold">
           내 꿈을 찾는 순간부터<br />합격의 보상을 누리는 순간까지,<br /><span className="text-clear">PLIT이 함께합니다.</span>
         </h1>

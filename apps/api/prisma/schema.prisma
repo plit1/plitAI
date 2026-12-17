@@ -1286,7 +1286,7 @@ model AdSettlement {
   creditAmount      Int
   reversalCount     Int
   reversalAmount    Int
-  supplyAmount      Int // 순액 = 공급가액 (CPA 단가는 부가세 별도로 간주 — D-074)
+  supplyAmount      Int // 순액 = 공급가액 (CPA 단가는 부가세 별도로 간주 — D-075)
   vatAmount         Int
   totalAmount       Int
   entryIds          String[] // 집계에 포함한 원장 행 (재현용)

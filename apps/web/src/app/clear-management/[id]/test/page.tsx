@@ -114,7 +114,7 @@ function ResultView({ a, title, id, onRetry }: { a: Attempt; title: string; id: 
           <div><div className="text-xs text-white/50">예상점수</div><Num value={r.expectedScore} unit="점" className="text-5xl text-clear" /></div>
         </div>
         <div className="mt-5 flex flex-wrap gap-2 text-sm">
-          <span className={cx('rounded-lg px-3 py-1 font-bold', r.passZone ? 'bg-clear text-night' : 'bg-gold text-night')}>{r.passZone ? '합격권' : '합격권 미달'}</span>
+          <span className={cx('rounded-lg px-3 py-1 font-bold', r.passZone ? 'bg-clear text-night' : 'bg-cobalt text-white')}>{r.passZone ? '합격권' : '합격권 미달'}</span>
           <span className={cx('rounded-lg px-3 py-1 font-bold', r.failRisk ? 'bg-risk text-white' : 'bg-white/10')}>{r.failRisk ? `과락 위험 · ${r.failRiskSubjects.join(', ')}` : '과락 위험 없음'}</span>
         </div>
         {r.indexBefore != null && r.indexAfter != null && (
