@@ -7,6 +7,7 @@ import { challengeIndex, CohortRow, competitionView, INDEX_DEFAULTS, studyWindow
 import { EntitlementService } from '../challenges/entitlement.service';
 import { XpEvent, XpService } from '../gamification/xp.service';
 import { ReferralService } from '../referral/referral.service';
+import { StudyRoomService } from '../study-room/study-room.service';
 
 export const STUDY_RULES = { minStudySec: 60, maxSessionMin: INDEX_DEFAULTS.maxSessionMin, maxDailyMin: INDEX_DEFAULTS.maxDailyMin };
 /** 데모 GX_POLICY.pet: 기본 10XP + 10분당 5XP, 최대 60XP */
@@ -17,7 +18,7 @@ type Mission = { id: string; title: string; minutes: number; done: boolean; prio
 
 @Injectable()
 export class StudyService {
-  constructor(private readonly prisma: PrismaService, private readonly entitlements: EntitlementService, private readonly xp: XpService, private readonly referral: ReferralService) {}
+  constructor(private readonly prisma: PrismaService, private readonly entitlements: EntitlementService, private readonly xp: XpService, private readonly referral: ReferralService, private readonly rooms: StudyRoomService) {}
 
   private elapsed(s: StudySession, now = new Date()) {
     return s.elapsedSec + (s.status === 'RUNNING' && s.resumedAt ? Math.floor((now.getTime() - s.resumedAt.getTime()) / 1000) : 0);
@@ -108,6 +109,13 @@ export class StudyService {
     const e = await this.prisma.enrollment.findUnique({ where: { id: s.enrollmentId }, select: { offeringId: true } });
     if (e) this.invalidateCohort(e.offeringId);
     await this.recordIndex(s.enrollmentId, 'STUDY');
+    if (e && result.minutes > 0) { // 스터디룸 성취 공유 (동의한 경우만, 1회)
+      await this.rooms.shareAchievement(userId, e.offeringId, `study:${s.id}`, `${result.minutes}분 공부를 완료했어요 · Mission CLEAR`);
+      if (result.levelUp) {
+        const pet = await this.prisma.pet.findUnique({ where: { userId }, select: { name: true } });
+        if (pet) await this.rooms.shareAchievement(userId, e.offeringId, `pet:lv${result.levelUp}`, `메이트 ${pet.name}이(가) LV.${result.levelUp}로 성장했어요`);
+      }
+    }
     return result;
   }
 

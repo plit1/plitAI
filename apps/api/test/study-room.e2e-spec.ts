@@ -131,4 +131,43 @@ describe('스터디룸 실시간 채팅 (e2e, socket.io)', () => {
     expect((await http().post('/api/v1/admin/study-rooms/purge').set(sa.auth).expect(200)).body.rooms).toHaveLength(0);
     expect((await http().patch('/api/v1/admin/study-rooms/is-open').set(op.auth).send({ closeAt: null }).expect(400)).body.code).toBe('ALREADY_PURGED');
   });
+
+  it('성취 공유: 기본 꺼짐 → 켜면 공부 완료가 방에 1회 공유(실시간), 메이트 성장도 공유, 비참여자 설정 불가', async () => {
+    const memberOf = async (room: string) => { const u = await signup(app); const j = await http().post(`/api/v1/challenges/${room}/join`).set(u.auth).send({ plan: 'FREE' }).expect(201); return { ...u, enrollmentId: j.body.enrollment.id as string }; };
+    const a = await memberOf('is-small');
+    const watcher = await memberOf('is-small');
+    const study = async (min: number) => {
+      const s = await http().post(`/api/v1/enrollments/${a.enrollmentId}/sessions`).set(a.auth).expect(201);
+      await prisma.studySession.update({ where: { id: s.body.id }, data: { resumedAt: new Date(Date.now() - min * 60000 - 5000) } });
+      return (await http().post(`/api/v1/sessions/${s.body.id}/complete`).set(a.auth).expect(200)).body;
+    };
+    const events = async () => prisma.chatMessage.findMany({ where: { roomId: 'is-small', authorId: a.id, kind: 'share' }, orderBy: { createdAt: 'asc' } });
+
+    expect((await http().get('/api/v1/study-rooms/is-small/share-consent').set(a.auth).expect(200)).body).toEqual({ enabled: false });
+    await study(20);
+    expect(await events()).toHaveLength(0); // 동의 전에는 공유 안 함
+
+    const outsider = await signup(app);
+    await http().put('/api/v1/study-rooms/is-small/share-consent').set(outsider.auth).send({ enabled: true }).expect(403);
+    await http().put('/api/v1/study-rooms/is-small/share-consent').set(a.auth).send({ enabled: true }).expect(200);
+
+    await http().post('/api/v1/me/mate').set(a.auth).send({ species: 'DOG', name: '콩이' }).expect(201);
+    const ws = connect(watcher.token); await waitFor(ws, 'connect');
+    await emit(ws, 'join', { roomId: 'is-small' });
+    const live = waitFor(ws, 'message');
+    const done = await study(60);
+    const msg = await live;
+    expect(msg).toMatchObject({ kind: 'share', authorId: a.id, body: '60분 공부를 완료했어요 · Mission CLEAR' });
+    const ev = await events();
+    expect(ev[0].body).toBe('60분 공부를 완료했어요 · Mission CLEAR');
+    if (done.levelUp) expect(ev.map((m) => m.body)).toContain(`메이트 콩이이(가) LV.${done.levelUp}로 성장했어요`);
+
+    // 방 채팅 기록에도 보이고, 끄면 다음 공부는 공유되지 않음
+    const hist = (await http().get('/api/v1/study-rooms/is-small/messages').set(watcher.auth).expect(200)).body;
+    expect(hist.some((m: any) => m.kind === 'share' && m.authorId === a.id)).toBe(true);
+    await http().put('/api/v1/study-rooms/is-small/share-consent').set(a.auth).send({ enabled: false }).expect(200);
+    const before = (await events()).length;
+    await study(10);
+    expect(await events()).toHaveLength(before);
+  });
 });

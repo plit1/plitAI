@@ -99,6 +99,21 @@ try {
   if (await a.locator('[data-sgc-root]').count()) throw new Error('전용 스터디룸 화면에서 위젯이 겹쳐 보임');
   step('5-1', '전역 채팅 위젯: 사이드바 수신·접기 → 안 읽음 배지 1 → 열어서 읽음 → 위젯에서 보내기 → 스터디룸 화면 수신');
 
+  // 5-2. 설정 탭: 성취 공유 동의 켜기 → 새로고침 후에도 유지 → 다시 끄기 (자동 공유 메시지 자체는 API 테스트에서 검증)
+  await a.getByRole('tab', { name: '설정' }).click();
+  const share = a.getByRole('switch', { name: '성취 공유 동의' });
+  await a.waitForFunction(() => !document.querySelector('[aria-label="성취 공유 동의"]')?.hasAttribute('disabled'));
+  if ((await share.getAttribute('aria-checked')) !== 'false') throw new Error('성취 공유가 기본으로 켜져 있음');
+  await share.click();
+  await a.waitForFunction(() => document.querySelector('[aria-label="성취 공유 동의"]')?.getAttribute('aria-checked') === 'true');
+  await a.reload();
+  await a.getByRole('tab', { name: '설정' }).click();
+  await a.waitForFunction(() => document.querySelector('[aria-label="성취 공유 동의"]')?.getAttribute('aria-checked') === 'true');
+  await a.getByText('차단한 사용자가 없어요.').waitFor();
+  await share.click();
+  await a.waitForFunction(() => document.querySelector('[aria-label="성취 공유 동의"]')?.getAttribute('aria-checked') === 'false');
+  step('5-2', '스터디룸 설정: 성취 공유 동의(기본 꺼짐) 켜기 → 새로고침 후 유지 → 끄기, 차단 목록 표시');
+
   // 6. 스터디룸 글: 공개 고지 확인 → 전체 커뮤니티 노출
   await a.getByRole('tab', { name: '게시판' }).click();
   await a.getByRole('button', { name: '글쓰기' }).click();

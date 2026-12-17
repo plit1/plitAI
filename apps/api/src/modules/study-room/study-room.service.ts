@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { AppError, Forbidden, NotFound } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../admin/audit.service';
@@ -82,6 +82,42 @@ export class StudyRoomService implements OnModuleInit, OnModuleDestroy {
     const v = this.view(m);
     this.broadcaster?.(roomId, 'message', v);
     return v;
+  }
+
+  /** 성취 공유 동의 (방마다, 기본 꺼짐 — 데모 srShareConsent) */
+  async shareConsent(userId: string, role: UserRole, roomId: string) {
+    await this.access(userId, role, roomId);
+    const c = await this.prisma.studyShareConsent.findUnique({ where: { userId_roomId: { userId, roomId } } });
+    return { enabled: !!c?.enabled };
+  }
+  async setShareConsent(userId: string, role: UserRole, roomId: string, enabled: boolean) {
+    const r = await this.access(userId, role, roomId);
+    if (!r.participant) throw Forbidden('NOT_PARTICIPANT', '이 회차 챌린지 참여자만 설정할 수 있어요.');
+    await this.prisma.studyShareConsent.upsert({ where: { userId_roomId: { userId, roomId } }, create: { userId, roomId, enabled }, update: { enabled } });
+    return { enabled };
+  }
+
+  /**
+   * 학습 성취·메이트 성장 자동 공유 (데모 srShareEvent): 동의한 참여자만, 방이 열려 있을 때, 같은 일은 1회만.
+   * 공유 실패가 공부 기록을 막으면 안 되므로 예외를 던지지 않는다.
+   */
+  async shareAchievement(userId: string, roomId: string, eventKey: string, text: string) {
+    try {
+      const consent = await this.prisma.studyShareConsent.findUnique({ where: { userId_roomId: { userId, roomId } } });
+      if (!consent?.enabled) return null;
+      const room = await this.prisma.studyRoom.findUnique({ where: { id: roomId } });
+      if (roomState(room?.closeAt) !== 'ACTIVE') return null;
+      if (!(await this.prisma.enrollment.findFirst({ where: { userId, offeringId: roomId, status: 'ACTIVE' } }))) return null;
+      await this.prisma.studyRoom.upsert({ where: { id: roomId }, create: { id: roomId }, update: {} });
+      const m = await this.prisma.chatMessage.create({ data: { roomId, authorId: userId, kind: 'share', body: text, shareKey: `${roomId}:${eventKey}:${userId}` }, include: { author: { select: { nickname: true } } } });
+      const v = this.view(m);
+      this.broadcaster?.(roomId, 'message', v);
+      return v;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null; // 이미 공유함
+      this.logger.warn(`성취 공유 실패 ${roomId}: ${String(e)}`);
+      return null;
+    }
   }
 
   /** 채팅 기록 (최신순 페이지, 화면에는 오래된 순으로) — 숨김·삭제, 내가 신고·차단한 대상 제외 */

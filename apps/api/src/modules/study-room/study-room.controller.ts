@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
 import type { Request } from 'express';
@@ -6,6 +6,7 @@ import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { CATEGORIES } from '../community/community.service';
 import { StudyRoomService } from './study-room.service';
 
+class ShareConsentDto { @ApiProperty() @IsBoolean() enabled: boolean; }
 class SendDto { @ApiProperty() @IsString() @Length(1, 1000) body: string; }
 class RoomPostDto {
   @ApiProperty({ enum: CATEGORIES }) @IsIn(CATEGORIES as unknown as string[]) category: string;
@@ -30,6 +31,9 @@ export class StudyRoomController {
   @Post('study-rooms/:id/messages') send(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: SendDto) { return this.svc.send(u.id, u.role, id, dto.body); }
   @Get('study-rooms/:id/posts') posts(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('cursor') cursor?: string) { return this.svc.posts(u.id, u.role, id, cursor); }
   @Post('study-rooms/:id/posts') post(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: RoomPostDto) { return this.svc.createPost(u.id, u.role, id, dto); }
+
+  @Get('study-rooms/:id/share-consent') consent(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.shareConsent(u.id, u.role, id); }
+  @Put('study-rooms/:id/share-consent') setConsent(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: ShareConsentDto) { return this.svc.setShareConsent(u.id, u.role, id, dto.enabled); }
 
   @Roles('OPERATOR') @Patch('admin/study-rooms/:id') adminSet(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: AdminRoomDto, @Req() r: Request) { return this.svc.adminSet(u.id, id, dto, r.ip); }
   @Roles('SUPER_ADMIN') @HttpCode(200) @Post('admin/study-rooms/purge') purge() { return this.svc.purgeDue(); }

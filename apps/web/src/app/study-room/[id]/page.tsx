@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { api, currentToken, refresh, wsOrigin } from '@/lib/api';
+import { api, ApiError, currentToken, refresh, wsOrigin } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
 import { ago, catTone, CatRadios, errText, type Msg as UiMsg, type PostItem, ReportModal, ROOM_CATS, XMsg } from '@/components/community';
@@ -67,7 +67,7 @@ function Preview({ o, login }: { o: Offering; login?: boolean }) {
 }
 
 function Room({ id, me }: { id: string; me: { id: string } }) {
-  const [tab, setTab] = useState<'chat' | 'notice' | 'board'>('chat');
+  const [tab, setTab] = useState<'chat' | 'notice' | 'board' | 'settings'>('chat');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [fatal, setFatal] = useState<string | null>(null);
@@ -105,7 +105,7 @@ function Room({ id, me }: { id: string; me: { id: string } }) {
         </p>
       )}
       <div className="scroll-x mb-4 flex gap-2" role="tablist" aria-label="스터디룸 메뉴">
-        {([['chat', '채팅'], ['notice', '공지'], ['board', '게시판']] as const).map(([k, l]) => (
+        {([['chat', '채팅'], ['notice', '공지'], ['board', '게시판'], ['settings', '설정']] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={cx('min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold transition', tab === k ? 'bg-night text-white' : 'bg-surface text-ink-soft hover:text-ink')}>{l}</button>
         ))}
@@ -113,6 +113,7 @@ function Room({ id, me }: { id: string; me: { id: string } }) {
       {tab === 'chat' && <Chat id={id} me={me} msgs={msgs} setMsgs={setMsgs} summary={summary} live={live} sock={sock} />}
       {tab === 'notice' && <Notices summary={summary} />}
       {tab === 'board' && <Board id={id} summary={summary} setSummary={setSummary} />}
+      {tab === 'settings' && <RoomSettings id={id} />}
     </>
   );
 }
@@ -245,6 +246,47 @@ function Board({ id, summary, setSummary }: { id: string; summary: Summary; setS
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** 데모 SrRoomSettings: 학습 성취·메이트 성장 공유 (방마다, 기본 꺼짐) */
+function RoomSettings({ id }: { id: string }) {
+  const [on, setOn] = useState<boolean | null>(null); const [err, setErr] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<{ userId: string; nickname: string }[] | null>(null);
+  useEffect(() => {
+    api<{ enabled: boolean }>(`/study-rooms/${id}/share-consent`).then((r) => setOn(r.enabled)).catch(() => setOn(false));
+    api<{ userId: string; nickname: string }[]>('/me/blocks').then(setBlocked).catch(() => setBlocked([]));
+  }, [id]);
+  const toggle = async () => {
+    setErr(null);
+    try { const r = await api<{ enabled: boolean }>(`/study-rooms/${id}/share-consent`, { method: 'PUT', json: { enabled: !on } }); setOn(r.enabled); }
+    catch (e) { setErr(e instanceof ApiError ? e.message : '바꾸지 못했어요.'); }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="font-bold">학습 성취·메이트 성장 공유</h3>
+            <p className="mt-1 text-sm text-ink-soft">동의한 경우에만, 실제로 공부를 완료하거나 메이트가 성장했을 때 이 방에 1회 공유돼요. 기본값은 꺼짐이에요.</p>
+          </div>
+          <button type="button" role="switch" aria-checked={!!on} aria-label="성취 공유 동의" disabled={on === null} onClick={toggle}
+            className={cx('relative h-8 w-14 shrink-0 rounded-full transition', on ? 'bg-cobalt' : 'bg-ink/20')}>
+            <span className={cx('absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all', on ? 'left-7' : 'left-1')} />
+          </button>
+        </div>
+        {err && <p role="alert" className="mt-2 text-sm text-risk">{err}</p>}
+      </div>
+      <div className="card p-5">
+        <h3 className="font-bold">차단한 사용자</h3>
+        {blocked === null ? <Spinner /> : blocked.length === 0 ? <p className="mt-1 text-sm text-ink-soft">차단한 사용자가 없어요.</p> : (
+          <ul className="mt-2 divide-y divide-ink-line">{blocked.map((b) => (
+            <li key={b.userId} className="flex items-center justify-between py-2 text-sm"><span>{b.nickname || '알 수 없음'}</span>
+              <button type="button" className="min-h-[36px] rounded-lg px-3 text-xs font-semibold text-cobalt hover:bg-cobalt-tint" onClick={async () => { await api(`/me/blocks/${b.userId}`, { method: 'DELETE' }).catch(() => undefined); setBlocked((l) => (l ?? []).filter((x) => x.userId !== b.userId)); }}>차단 해제</button></li>
+          ))}</ul>
+        )}
+      </div>
     </div>
   );
 }

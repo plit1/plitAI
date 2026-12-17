@@ -79,6 +79,7 @@ model User {
   aiUsage          AiUsageLog[]
   openAlerts       OpenAlert[]
   mfaRecoveryCodes MfaRecoveryCode[]
+  studyShareConsents StudyShareConsent[]
 
   @@index([status])
 }
@@ -800,7 +801,8 @@ model ChatMessage {
   id        String        @id @default(cuid())
   roomId    String
   authorId  String
-  kind      String        @default("text") // text | event (공부 완료 공유 등)
+  kind      String        @default("text") // text | share (학습 성취·메이트 성장 공유)
+  shareKey  String?       @unique // 성취 공유 1회 보장 (roomId:study:세션 / roomId:pet:lvN : 회원)
   body      String
   status    ContentStatus @default(VISIBLE)
   createdAt DateTime      @default(now())
@@ -1335,4 +1337,15 @@ model PassAdjustment {
 
   @@index([passId])
   @@index([offeringId])
+}
+
+/// 스터디룸 성취 공유 동의 (방마다, 기본 꺼짐). 켠 회원만 공부 완료·메이트 성장이 방에 1회 공유된다
+model StudyShareConsent {
+  userId    String
+  roomId    String
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roomId])
 }

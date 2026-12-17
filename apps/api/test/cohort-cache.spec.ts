@@ -8,7 +8,7 @@ describe('StudyService cohort cache', () => {
       enrollment: { findMany: jest.fn().mockResolvedValue([{ userId: 'u1', joinedAt: new Date('2026-12-01T00:00:00Z'), record: { totalMin: 10 } }]) },
       $queryRaw: jest.fn().mockResolvedValue([{ userId: 'u1', day: '2026-12-09', m: BigInt(30) }]),
     };
-    const svc = new StudyService(prisma as never, {} as never, {} as never, {} as never);
+    const svc = new StudyService(prisma as never, {} as never, {} as never, {} as never, {} as never);
     delete process.env.COMPETITION_CACHE_SEC;
     return { svc, prisma };
   };
