@@ -1005,6 +1005,63 @@ model StartupProfile {
   updatedAt DateTime @updatedAt
 }
 
+/// 창업 파트너 상담 신청 — 내부 접수 기록만. 제휴 확정·외부 전송 승인 전에는 업체로 보내지 않음 (deliveredAt 항상 null)
+model StartupInquiry {
+  id             String    @id @default(cuid())
+  userId         String
+  partnerId      String
+  partnerName    String
+  category       String
+  service        String
+  region         String
+  timing         String
+  contact        String // 앱 알림 | 전화 | 이메일
+  memo           String?
+  consentVersion String
+  consentAt      DateTime
+  status         String    @default("RECEIVED") // RECEIVED | REVIEW | CONTACTED | DONE | CANCELED
+  isDemoPartner  Boolean
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  events         StartupInquiryEvent[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model StartupInquiryEvent {
+  id        String         @id @default(cuid())
+  inquiryId String
+  status    String
+  by        String // USER | ADMIN
+  actorId   String
+  note      String?
+  createdAt DateTime       @default(now())
+  inquiry   StartupInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId, createdAt])
+}
+
+/// 지역신용보증재단 공지 (관리자가 원문 확인 후 등록). 금리·한도는 출처·기준일이 있을 때만 표시
+model FundNotice {
+  id        String    @id @default(cuid())
+  sido      String
+  title     String
+  type      String // GUARANTEE | LOAN | GRANT
+  url       String?
+  note      String?
+  rate      String?
+  limit     String?
+  basis     String? // 출처·기준일 (예: 경기신보 2026-12-01 공고)
+  status    String    @default("ACTIVE") // ACTIVE | HIDDEN
+  createdBy String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([sido, status])
+}
+
 model SavedProgram {
   userId    String
   programId String

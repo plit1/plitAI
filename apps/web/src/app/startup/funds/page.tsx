@@ -7,6 +7,35 @@ import { ButtonLink, Card, cx } from '@/components/demo-ui';
 import { Meta, Program, SProfile, SU_SINBO_HUB, SuEmpty, SuError, SuLoading, SuProgramCard, SuSelect, SuShell, SuTypePill } from '@/components/startup';
 
 const MONEY = ['GRANT', 'LOAN', 'GUARANTEE'];
+interface Notice { id: string; sido: string; title: string; type: string; typeLabel: string; url: string | null; note: string | null; rate: string | null; limit: string | null; basis: string | null; createdAt: string }
+const fmtDay = (d: string) => new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+function FundNotices({ sido, type }: { sido: string; type: string }) {
+  const { data, error, loading, reload } = useApi<Notice[]>(sido ? `/startup/fund-notices?sido=${encodeURIComponent(sido)}` : null);
+  const list = (data ?? []).filter((n) => type === 'ALL' || n.type === type);
+  return (
+    <Card className="jb-sec">
+      <section aria-labelledby="su-notice-t">
+        <h2 id="su-notice-t" className="rf-h2">{sido ? `${sido} 재단 안내 (관리자 등록)` : '재단 안내 (관리자 등록)'}</h2>
+        {!sido ? <p className="rf-muted">시·도를 선택해 주세요.</p> : loading && !data ? <SuLoading /> : error ? <SuError message={error.message} onRetry={reload} /> : list.length ? (
+          <ul className="su-notices" data-testid="fund-notices">
+            {list.map((n) => (
+              <li key={n.id}>
+                <div className="jb-card-top"><SuTypePill type={n.type} label={n.typeLabel} /><span className="rf-fine">등록 {fmtDay(n.createdAt)}</span></div>
+                <strong>{n.title}</strong>
+                {n.note && <p className="rf-fine">{n.note}</p>}
+                <dl className="su-ratebox">
+                  {([['금리', n.rate], ['한도', n.limit]] as const).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b && n.basis ? `${b} (출처·기준일 ${n.basis})` : '출처·기준일 확인 전이라 표시하지 않아요'}</dd></div>)}
+                </dl>
+                {n.url ? <a className="jb-link inline-flex items-center gap-1 text-sm" href={n.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden />재단 공지 원문</a> : <span className="rf-fine">원문 링크 미등록</span>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="rf-muted">등록된 안내가 없어요. 재단 공식 사이트에서 최신 공지를 확인하세요.</p>}
+      </section>
+    </Card>
+  );
+}
 
 export default function Funds() {
   const { me } = useAuth();
@@ -51,11 +80,12 @@ export default function Funds() {
             </div>
           ) : <p className="rf-muted">시·도를 선택하면 관할 재단과 상담 경로를 연결해요.</p>}
           <p className="rf-fine">
-            전국 통합 보증 API는 확인되지 않아 연동하지 않았어요. PLIT은 재단 공식 사이트로 연결만 해요. 전체 재단 목록:{' '}
+            전국 통합 보증 API는 확인되지 않아 연동하지 않았어요. 재단 링크와 개별 안내는 관리자가 공식 페이지를 확인해 등록해요. 전체 재단 목록:{' '}
             <a className="jb-link" href={SU_SINBO_HUB[1]} target="_blank" rel="noopener noreferrer">{SU_SINBO_HUB[0]}</a>
           </p>
         </section>
       </Card>
+      <FundNotices sido={cur} type={type} />
       <section className="su-sec" aria-labelledby="su-fp-t">
         <div className="rf-sec-head">
           <h2 id="su-fp-t" className="rf-h2">지원금·융자·보증 공고</h2>

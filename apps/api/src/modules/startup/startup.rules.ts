@@ -1,5 +1,6 @@
 /** 창업하기 규칙 (데모 v2.9 SU_* 이관) — 순수 함수. 적합도는 정보 안내용이며 선정·지원자격을 보장하지 않는다. */
 import data from '../../data/demo-jobs-startup.json';
+import sgg from '../../data/sigungu.json';
 
 export const INDUSTRIES: { code: string; name: string; chip: string; checks: string[] }[] = data.SU_INDUSTRIES;
 export const CERT_INDUSTRY_DEFAULT: Record<string, { industry: string; reason: string }> = data.SU_CERT_MAP_DEFAULT;
@@ -9,6 +10,9 @@ export const SUPPORT_TYPES: Record<string, { label: string; desc: string }> = da
 export const PARTNER_CATEGORIES: Record<string, string> = data.SU_PCATS;
 export const BUDGETS: string[] = data.SU_BUDGET;
 export const SIDO: string[] = data.JB_REGIONS;
+/** 시·도별 시·군·구 (일반구는 시 단위) — 기준일은 SIGUNGU_BASIS */
+export const SIGUNGU: Record<string, string[]> = sgg.sigungu;
+export const SIGUNGU_BASIS: string = sgg.basis;
 /** 6단계 로드맵: [id, 제목, 설명, 웹 경로] */
 export const ROADMAP: { id: string; title: string; desc: string; path: string | null }[] = (data.SU_TASKS as unknown as [string, string, string, string | null][]).map(([id, title, desc, path]) => ({ id, title, desc, path }));
 /** 파트너는 데모의 가상 업체 — 화면에 '예시' 로 표시하고 실제 제휴 전에는 연락처를 받지 않음 */

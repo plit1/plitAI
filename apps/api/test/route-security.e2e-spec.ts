@@ -51,6 +51,7 @@ const REVIEWED_PUBLIC = [
   'POST /api/v1/security/csp-report', // 브라우저 CSP 위반 보고 (저장 없음, 요약 로그만, 분당 30회)
   'GET /api/v1/startup/cert/:certId',
   'GET /api/v1/startup/meta',
+  'GET /api/v1/startup/fund-notices',
   'GET /api/v1/startup/programs/:id',
   'GET /api/v1/startup/programs',
 ];

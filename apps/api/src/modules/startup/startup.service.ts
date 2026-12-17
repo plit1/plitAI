@@ -6,8 +6,9 @@ import { AuditService } from '../admin/audit.service';
 import { MyCertsService } from '../jobs/my-certs.service';
 import {
   autoIndustry, BUDGETS, CERT_INDUSTRY_DEFAULT, daysLeft, DEMO_PARTNERS, INDUSTRIES, MARKET_SOURCES, matchProgram,
-  programLife, ROADMAP, SIDO, SINBO, StartupProfileLike, STAGES, SUPPORT_TYPES,
+  programLife, ROADMAP, SIDO, SIGUNGU, SIGUNGU_BASIS, SINBO, StartupProfileLike, STAGES, SUPPORT_TYPES,
 } from './startup.rules';
+import { DELIVERY_NOTE, INQUIRY_CONSENT_VERSION, INQUIRY_CONTACT, INQUIRY_TIMING } from './startup-partners.service';
 
 export interface ProgramQuery { q?: string; region?: string; industry?: string; stage?: string; type?: string; sort?: 'match' | 'deadline'; includeClosed?: boolean }
 const EMPTY: StartupProfileLike = { industry: null, sido: '', sigungu: '', stage: 'INTEREST' };
@@ -27,7 +28,8 @@ export class StartupService {
 
   meta() {
     return {
-      industries: INDUSTRIES, stages: STAGES, supportTypes: SUPPORT_TYPES, sido: SIDO, budgets: BUDGETS, roadmap: ROADMAP,
+      industries: INDUSTRIES, stages: STAGES, supportTypes: SUPPORT_TYPES, sido: SIDO, sigungu: SIGUNGU, sigunguBasis: SIGUNGU_BASIS,
+      inquiry: { timing: INQUIRY_TIMING, contact: INQUIRY_CONTACT, consentVersion: INQUIRY_CONSENT_VERSION, deliveryNote: DELIVERY_NOTE }, budgets: BUDGETS, roadmap: ROADMAP,
       funds: SIDO.map((s) => ({ sido: s, name: SINBO[s]?.[0], url: SINBO[s]?.[1] })).filter((f) => f.name),
       market: MARKET_SOURCES, partners: DEMO_PARTNERS,
       notice: '지원사업 적합도는 공고 조건과 내 정보를 비교한 참고용 안내예요. 선정 여부와 자격은 반드시 원문 공고에서 확인하세요.',
@@ -125,9 +127,10 @@ export class StartupService {
   async saveProfile(userId: string, dto: { industry: string | null; sido: string; sigungu: string; stage: string; budget: string }) {
     if (dto.industry !== null && !INDUSTRY_CODES.includes(dto.industry)) throw new AppError('INVALID_INDUSTRY', '업종을 다시 선택해주세요.');
     if (dto.sido && !SIDO.includes(dto.sido)) throw new AppError('INVALID_REGION', '시·도를 다시 선택해주세요.');
+    if (dto.sido && !SIGUNGU[dto.sido]?.includes(dto.sigungu.trim())) throw new AppError('INVALID_SIGUNGU', '시·군·구를 목록에서 선택해 주세요.');
     if (!(dto.stage in STAGES)) throw new AppError('INVALID_STAGE', '창업 단계를 다시 선택해주세요.');
     if (dto.budget && !BUDGETS.includes(dto.budget)) throw new AppError('INVALID_BUDGET', '예산 범위를 다시 선택해주세요.');
-    const data = { industry: dto.industry, sido: dto.sido, sigungu: dto.sido ? dto.sigungu.trim().slice(0, 20) : '', stage: dto.stage, budget: dto.budget };
+    const data = { industry: dto.industry, sido: dto.sido, sigungu: dto.sido ? dto.sigungu.trim() : '', stage: dto.stage, budget: dto.budget };
     await this.prisma.startupProfile.upsert({ where: { userId }, create: { userId, ...data }, update: data });
     return this.profile(userId);
   }
@@ -156,6 +159,7 @@ export class StartupService {
     if (!/^https:\/\//.test(dto.sourceUrl)) throw new AppError('SOURCE_URL_REQUIRED', '원문 공고 링크(https)를 입력해주세요.');
     const start = dto.applyStart ? new Date(dto.applyStart) : null, end = dto.applyEnd ? new Date(dto.applyEnd) : null;
     if ((start && isNaN(+start)) || (end && isNaN(+end)) || (start && end && start > end)) throw new AppError('INVALID_PERIOD', '접수 기간을 확인해주세요.');
+    if (dto.region !== '전국' && dto.sigungu && !SIGUNGU[dto.region]?.includes(dto.sigungu)) throw new AppError('INVALID_SIGUNGU', '시·군·구를 목록에서 선택해 주세요.');
     return this.prisma.$transaction(async (tx) => {
       const p = await tx.startupProgram.create({ data: { provider: 'ADMIN', externalId: `admin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title: dto.title, agency: dto.agency, region: dto.region, sigungu: dto.region === '전국' ? null : dto.sigungu || null, targetStages: dto.targetStages, industries: dto.industries.includes('ALL') ? ['ALL'] : dto.industries, supportType: dto.supportType, applyStart: start, applyEnd: end, eligibility: dto.eligibility, summary: dto.summary, sourceUrl: dto.sourceUrl } });
       await this.audit.log(tx, { actorId: adminId, action: 'PROGRAM_CREATE', targetType: 'StartupProgram', targetId: p.id, after: { title: p.title, agency: p.agency }, ip });

@@ -102,11 +102,8 @@ export default function StartupHome() {
                 {f.industry && p.suggestion && f.industry !== p.suggestion.industry && <button type="button" className="su-linkbtn" onClick={() => setF({ ...f, industry: null })}>자동 추천으로 되돌리기</button>}
               </fieldset>
               <div className="su-region">
-                <SuSelect id="su-home-sido" label="시·도" value={f.sido} placeholder="시·도 선택" options={m.sido} onChange={(v) => setF({ ...f, sido: v, sigungu: v ? f.sigungu : '' })} />
-                <label className="su-field" htmlFor="su-home-sgg">
-                  <span className="jb-label">시·군·구</span>
-                  <input id="su-home-sgg" className="rf-input su-select" maxLength={20} disabled={!f.sido} value={f.sigungu} placeholder={f.sido ? '예: 수원시' : '시·도를 먼저 선택'} onChange={(e) => setF({ ...f, sigungu: e.target.value })} />
-                </label>
+                <SuSelect id="su-home-sido" label="시·도" value={f.sido} placeholder="시·도 선택" options={m.sido} onChange={(v) => { const l = m.sigungu[v] ?? []; setF({ ...f, sido: v, sigungu: l.length === 1 ? l[0] : '' }); }} />
+                <SuSelect id="su-home-sgg" label="시·군·구" value={f.sido && (m.sigungu[f.sido] ?? []).includes(f.sigungu) ? f.sigungu : ''} placeholder={f.sido ? '시·군·구 선택' : '시·도를 먼저 선택'} disabled={!f.sido} options={f.sido ? m.sigungu[f.sido] ?? [] : []} onChange={(v) => setF({ ...f, sigungu: v })} />
               </div>
               <div className="su-row2">
                 <fieldset className="jb-fs">

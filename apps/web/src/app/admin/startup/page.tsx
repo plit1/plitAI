@@ -30,8 +30,8 @@ export default function AdminStartup() {
         <h2 id="new-prog" className="text-sm font-bold">운영 공고 등록</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {txt('title', '사업명')}{txt('agency', '기관')}
-          <label className="text-xs font-semibold text-ink-soft">지역<select className="input mt-1" value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })}><option>전국</option>{m.sido.map((s) => <option key={s}>{s}</option>)}</select></label>
-          {txt('sigungu', '시·군·구 (선택)')}
+          <label className="text-xs font-semibold text-ink-soft">지역<select className="input mt-1" value={f.region} onChange={(e) => setF({ ...f, region: e.target.value, sigungu: '' })}><option>전국</option>{m.sido.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label className="text-xs font-semibold text-ink-soft">시·군·구 (선택)<select className="input mt-1" disabled={f.region === '전국'} value={f.sigungu} onChange={(e) => setF({ ...f, sigungu: e.target.value })}><option value="">전체</option>{(m.sigungu[f.region] ?? []).map((g) => <option key={g}>{g}</option>)}</select></label>
           <label className="text-xs font-semibold text-ink-soft">지원 유형<select className="input mt-1" value={f.supportType} onChange={(e) => setF({ ...f, supportType: e.target.value })}>{Object.entries(m.supportTypes).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
           {txt('sourceUrl', '원문 공고 링크 (https 필수)', 'https://')}
           <label className="text-xs font-semibold text-ink-soft">접수 시작<input type="date" className="input mt-1" value={f.applyStart} onChange={(e) => setF({ ...f, applyStart: e.target.value })} /></label>
@@ -54,6 +54,8 @@ export default function AdminStartup() {
           </li>
         ))}</ul>
       </section>
+      <AdminFundNotices sido={m.sido} />
+      <AdminInquiries />
       {ok && <p role="status" className="text-sm text-clear-deep">{ok}</p>}
       {err && <AdminError code={err.code} message={err.message} />}
       {rows.loading ? <Spinner /> : rows.error ? <AdminError code={rows.error.code} message={rows.error.message} /> : (
@@ -66,5 +68,84 @@ export default function AdminStartup() {
         </table></div>
       )}
     </AdminShell>
+  );
+}
+
+interface Inq { id: string; nickname: string; partnerName: string; category: string; service: string; region: string; timing: string; contact: string; memo: string | null; status: string; statusLabel: string; isDemoPartner: boolean; createdAt: string; events: { status: string; by: string; note: string | null; createdAt: string }[] }
+const NEXT: Record<string, [string, string][]> = { RECEIVED: [['REVIEW', '업체 확인 대기'], ['CANCELED', '취소']], REVIEW: [['CONTACTED', '상담 연락'], ['CANCELED', '취소']], CONTACTED: [['DONE', '상담 완료'], ['CANCELED', '취소']] };
+
+/** 창업 파트너 상담 신청 — 내부 접수 기록. 업체 전송은 제휴·외부 제공 승인 전까지 하지 않음 */
+function AdminInquiries() {
+  const [st, setSt] = useState('');
+  const list = useApi<Inq[]>(`/admin/startup/inquiries${st ? `?status=${st}` : ''}`);
+  const [err, setErr] = useState<{ code?: string; message: string } | null>(null);
+  const set = async (id: string, status: string) => {
+    setErr(null);
+    try { await api(`/admin/startup/inquiries/${id}`, { method: 'PATCH', json: { status } }); list.reload(); } catch (e) { setErr(e instanceof ApiError ? e : { message: '처리하지 못했어요.' }); }
+  };
+  return (
+    <section className="card space-y-2 p-5" aria-labelledby="inq-h">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="inq-h" className="text-sm font-bold">파트너 상담 신청</h2>
+        <select aria-label="상담 상태 필터" className="rounded-lg border border-ink-line bg-surface px-2 py-1 text-xs" value={st} onChange={(e) => setSt(e.target.value)}>
+          <option value="">전체</option>{[['RECEIVED', '접수 완료'], ['REVIEW', '업체 확인 대기'], ['CONTACTED', '상담 연락'], ['DONE', '상담 완료'], ['CANCELED', '취소']].map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      <p className="text-xs text-ink-mute">업체 전송 보류 — 제휴 계약·개인정보 제공 절차 확정(승인) 전에는 업체로 보내지 않아요. 상태를 바꾸면 신청자에게 인앱 알림이 가요.</p>
+      {err && <AdminError code={err.code} message={err.message} />}
+      {list.loading && !list.data ? <Spinner /> : list.error ? <AdminError code={list.error.code} message={list.error.message} /> : list.data!.length === 0 ? <p className="text-sm text-ink-mute">상담 신청이 없어요.</p> : (
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs">
+          <thead className="bg-paper text-ink-mute"><tr><th className="p-2">신청</th><th className="p-2">신청자</th><th className="p-2">파트너</th><th className="p-2">내용</th><th className="p-2">상태</th><th className="p-2">처리</th></tr></thead>
+          <tbody>{list.data!.map((q) => (
+            <tr key={q.id} className="border-t border-ink-line/60 align-top">
+              <td className="p-2">{fmtDate(q.createdAt)}</td><td className="p-2">{q.nickname}</td>
+              <td className="p-2 font-semibold">{q.partnerName}{q.isDemoPartner && <> <Badge tone="mute">예시</Badge></>}</td>
+              <td className="p-2">{q.service} · {q.region} · {q.timing} · {q.contact}{q.memo && <p className="text-ink-mute">{q.memo}</p>}</td>
+              <td className="p-2">{q.statusLabel}</td>
+              <td className="p-2"><div className="flex flex-wrap gap-2">{(NEXT[q.status] ?? []).map(([k, v]) => <button key={k} className="text-cobalt" aria-label={`${q.partnerName} ${q.nickname} ${v}`} onClick={() => set(q.id, k)}>{v}</button>)}</div></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}
+
+interface Notice { id: string; sido: string; title: string; type: string; url: string | null; rate: string | null; limit: string | null; basis: string | null; status: 'ACTIVE' | 'HIDDEN'; createdAt: string }
+const N0 = { sido: '', title: '', type: 'GUARANTEE', url: '', note: '', rate: '', limit: '', basis: '' };
+const NTYPE: Record<string, string> = { GUARANTEE: '보증', LOAN: '융자', GRANT: '지원금' };
+
+/** 지역신용보증재단 공지 — 관리자가 원문 확인 후 등록. 금리·한도는 출처·기준일과 함께만 */
+function AdminFundNotices({ sido }: { sido: string[] }) {
+  const list = useApi<Notice[]>('/admin/startup/fund-notices');
+  const [f, setF] = useState(N0);
+  const [err, setErr] = useState<{ code?: string; message: string } | null>(null); const [ok, setOk] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>, done: string) => { setErr(null); setOk(null); try { await fn(); setOk(done); list.reload(); } catch (e) { setErr(e instanceof ApiError ? e : { message: '처리하지 못했어요.' }); } };
+  const opt = (v: string) => v.trim() || undefined;
+  const t = (k: 'title' | 'url' | 'rate' | 'limit' | 'basis' | 'note', label: string, ph = '') => <label className="text-xs font-semibold text-ink-soft">{label}<input className="input mt-1" placeholder={ph} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
+  return (
+    <section className="card space-y-2 p-5" aria-labelledby="fn-h">
+      <h2 id="fn-h" className="text-sm font-bold">재단 공지 (금리·한도)</h2>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-xs font-semibold text-ink-soft">시·도<select className="input mt-1" value={f.sido} onChange={(e) => setF({ ...f, sido: e.target.value })}><option value="">선택</option>{sido.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="text-xs font-semibold text-ink-soft">유형<select className="input mt-1" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{Object.entries(NTYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        {t('title', '안내 제목')}{t('url', '재단 공지 원문 (https)', 'https://')}
+        {t('rate', '금리 (선택)', '예: 연 3.5% 내외')}{t('limit', '한도 (선택)', '예: 최대 5천만 원')}
+        {t('basis', '출처·기준일 (금리·한도 입력 시 필수)', '예: 경기신보 2026-12-01 공고')}{t('note', '메모 (선택)')}
+      </div>
+      <button className="btn-primary" onClick={() => run(() => api('/admin/startup/fund-notices', { method: 'POST', json: { sido: f.sido, title: f.title, type: f.type, url: opt(f.url), note: opt(f.note), rate: opt(f.rate), limit: opt(f.limit), basis: opt(f.basis) } }).then(() => setF(N0)), '재단 공지를 등록했어요.')}>공지 등록</button>
+      {ok && <p role="status" className="text-sm text-clear-deep">{ok}</p>}
+      {err && <AdminError code={err.code} message={err.message} />}
+      {list.data && list.data.length > 0 && (
+        <ul className="space-y-1 text-sm">{list.data.map((n) => (
+          <li key={n.id} className="flex flex-wrap items-center gap-2">
+            <Badge tone="mute">{n.sido}</Badge><span className="font-semibold">{n.title}</span>
+            <span className="text-xs text-ink-mute">{NTYPE[n.type]}{n.basis ? ` · ${[n.rate, n.limit].filter(Boolean).join(' / ')} (${n.basis})` : ''}</span>
+            <span className="text-xs">{n.status === 'ACTIVE' ? '공개' : '숨김'}</span>
+            <button className="text-xs text-cobalt" aria-label={`${n.title} ${n.status === 'ACTIVE' ? '숨김' : '복원'}`} onClick={() => run(() => api(`/admin/startup/fund-notices/${n.id}`, { method: 'PATCH', json: { status: n.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE' } }), '공지 상태를 바꿨어요.')}>{n.status === 'ACTIVE' ? '숨김' : '복원'}</button>
+          </li>
+        ))}</ul>
+      )}
+    </section>
   );
 }

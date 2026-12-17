@@ -115,8 +115,9 @@ try {
   await u.goto(`${WEB}/startup`);
   await u.getByText(/자동 추천 · 네일숍 —/).waitFor();
   await u.getByRole('button', { name: '네일', exact: true, pressed: true }).waitFor();
-  await u.getByLabel('시·도').selectOption('경기');
-  await u.getByLabel('시·군·구').fill('수원시');
+  await u.locator('#su-home-sido').selectOption('경기');
+  if ((await u.locator('#su-home-sgg option').count()) !== 32) throw new Error('경기 시·군·구 목록 31개 아님');
+  await u.locator('#su-home-sgg').selectOption('수원시');
   await u.getByRole('radio', { name: '준비', exact: true }).click();
   await u.getByRole('button', { name: '저장하기' }).click();
   await u.getByText('창업 희망정보를 저장했어요. 추천이 새 조건으로 바뀌었어요.').waitFor();
@@ -140,8 +141,24 @@ try {
   await u.getByTestId('sinbo-card').getByText('경기신용보증재단').waitFor();
   await u.getByTestId('sinbo-card').getByText('· 내 지역').waitFor();
   await u.goto(`${WEB}/startup/partners`);
-  await u.getByRole('note').filter({ hasText: '상담 신청을 받지 않고' }).getByText('예시', { exact: true }).first().waitFor();
-  step(4, '창업: 추천 업종(네일숍) → 프로필 저장 → 맞춤 지원사업 → 로드맵 2/6 DB 저장 → 관심 사업 → 지역 재단 강조 → 파트너 예시 고지');
+  await u.getByRole('note').filter({ hasText: '모의 접수' }).getByText('예시', { exact: true }).first().waitFor();
+  await u.getByRole('button', { name: '동네광고랩 상담 신청' }).click();
+  const dlg = u.getByRole('dialog', { name: '상담 신청' });
+  await dlg.getByLabel('예정 창업 시기').selectOption('3개월 이내');
+  await dlg.getByLabel('연락 받을 수단').selectOption('앱 알림');
+  if (!(await dlg.getByRole('button', { name: '동의하고 상담 신청' }).isDisabled())) throw new Error('동의 전 상담 신청 가능');
+  if ((await dlg.getByLabel('창업 예정 지역').inputValue()) !== '경기 수원시') throw new Error('창업 지역 자동 입력 안 됨');
+  await dlg.getByLabel('남길 말 (선택)').fill('010-1234-5678 로 연락 주세요');
+  await dlg.getByLabel(/위 업체에 개인정보를 제공하는 데 동의해요/).check();
+  await dlg.getByRole('button', { name: '동의하고 상담 신청' }).click();
+  await dlg.getByText('개인 연락처는 올릴 수 없어요').waitFor();
+  await dlg.getByLabel('남길 말 (선택)').fill('개업 전 SNS 세팅이 궁금해요');
+  await dlg.getByRole('button', { name: '동의하고 상담 신청' }).click();
+  await u.getByText('상담 신청을 접수했어요.').waitFor();
+  await u.getByTestId('my-inquiries').getByText('동네광고랩 · ').waitFor();
+  await u.getByTestId('my-inquiries').getByText('접수 완료').waitFor();
+  if (sql(`SELECT count(*) FROM "StartupInquiry" WHERE "deliveredAt" IS NOT NULL`) !== '0') throw new Error('외부 전송 기록 발생');
+  step(4, '창업: 추천 업종(네일숍) → 시·군·구 목록 선택·저장 → 맞춤 지원사업 → 로드맵 2/6 DB 저장 → 관심 사업 → 지역 재단 강조 → 파트너 상담 신청(동의·연락처 차단·모의 접수)');
 
   // 5. 관리자: 지원사업 등록(원문 https) → 사용자 목록 노출 → 숨김, 취업 공고·공급자 상태
   const a = await newPage();
@@ -152,10 +169,10 @@ try {
   await a.getByLabel('기관').fill('테스트 재단');
   await a.getByLabel('원문 공고 링크 (https 필수)').fill('http://insecure.example');
   await a.getByLabel('신청 자격').fill('예비창업자'); await a.getByLabel('요약').fill('E2E 요약');
-  await a.getByRole('button', { name: '등록' }).click();
+  await a.getByRole('button', { name: '등록', exact: true }).click();
   await a.getByText('원문 공고 링크(https)를 입력해주세요.').waitFor();
   await a.getByLabel('원문 공고 링크 (https 필수)').fill('https://example.com/program');
-  await a.getByRole('button', { name: '등록' }).click();
+  await a.getByRole('button', { name: '등록', exact: true }).click();
   await a.getByText('지원사업을 등록했어요.').waitFor();
   const pid = sql(`SELECT id FROM "StartupProgram" WHERE title='E2E 운영 지원사업 ${stamp}'`);
   await u.goto(`${WEB}/startup/programs/${pid}`);
@@ -166,6 +183,25 @@ try {
   await u.getByRole('alert').filter({ hasText: '지원사업' }).waitFor();
   const audits = sql(`SELECT count(*) FROM "AdminAuditLog" WHERE action IN ('PROGRAM_CREATE','PROGRAM_STATUS')`);
   if (audits !== '2') throw new Error('감사 로그 누락: ' + audits);
+  // 재단 공지: 금리 입력 시 출처·기준일 필수 → 등록 → 사용자 자금 화면 표시 / 상담 신청 상태 변경 → 사용자 내역·알림
+  await a.getByRole('region', { name: '재단 공지 (금리·한도)' }).locator('select').first().selectOption('경기');
+  await a.getByLabel('안내 제목').fill(`E2E 특례보증 안내 ${stamp}`);
+  await a.getByLabel('재단 공지 원문 (https)').fill('https://www.gcgf.or.kr/');
+  await a.getByLabel('금리 (선택)').fill('연 3.5% 내외');
+  await a.getByRole('button', { name: '공지 등록' }).click();
+  await a.getByText('금리·한도를 입력하려면 출처·기준일을 함께 입력해 주세요.').waitFor();
+  await a.getByLabel('출처·기준일 (금리·한도 입력 시 필수)').fill('경기신보 2026-12-01 공고');
+  await a.getByRole('button', { name: '공지 등록' }).click();
+  await a.getByText('재단 공지를 등록했어요.').waitFor();
+  await a.getByRole('row', { name: /동네광고랩/ }).getByRole('button', { name: /업체 확인 대기/ }).click();
+  await a.getByRole('row', { name: /동네광고랩/ }).getByText('업체 확인 대기', { exact: true }).waitFor();
+  await u.goto(`${WEB}/startup/funds`);
+  await u.getByTestId('fund-notices').getByText(`E2E 특례보증 안내 ${stamp}`).waitFor();
+  await u.getByTestId('fund-notices').getByText('연 3.5% 내외 (출처·기준일 경기신보 2026-12-01 공고)').waitFor();
+  await u.goto(`${WEB}/startup/partners`);
+  await u.getByTestId('my-inquiries').getByText('업체 확인 대기').waitFor();
+  if (sql(`SELECT count(*) FROM "Notification" WHERE type='STARTUP_INQUIRY'`) !== '1') throw new Error('상담 상태 알림 누락');
+  step('5-1', '관리자 재단 공지(출처·기준일 필수) 등록 → 사용자 자금 화면 표시, 상담 신청 상태 변경 → 사용자 내역·인앱 알림');
   await a.goto(`${WEB}/admin/jobs`);
   await a.getByText('고용24 OPEN-API').waitFor();
   await a.getByText('NOT_CONFIGURED').first().waitFor();

@@ -11,7 +11,8 @@ import { RfPill, type Tone } from './booster';
 
 export interface Meta {
   industries: { code: string; name: string; chip: string; checks: string[] }[]; stages: Record<string, { label: string }>; supportTypes: Record<string, { label: string; desc: string }>;
-  sido: string[]; budgets: string[]; roadmap: { id: string; title: string; desc: string; path: string | null }[];
+  sido: string[]; sigungu: Record<string, string[]>; sigunguBasis: string; budgets: string[];
+  inquiry: { timing: string[]; contact: string[]; consentVersion: string; deliveryNote: string }; roadmap: { id: string; title: string; desc: string; path: string | null }[];
   funds: { sido: string; name: string; url: string }[]; market: { id: string; name: string; url: string; status: string; note: string }[];
   partners: { id: string; category: string; categoryLabel: string; name: string; headline: string; regions: string[]; desc: string; isDemo: boolean }[]; notice: string;
 }

@@ -101,4 +101,71 @@ describe('창업하기 (e2e)', () => {
     const actions = (await prisma.adminAuditLog.findMany({ where: { actorId: op.id } })).map((a) => a.action);
     expect(actions).toEqual(expect.arrayContaining(['PROGRAM_CREATE', 'PROGRAM_STATUS', 'STARTUP_MAP_UPDATE']));
   });
+
+  it('시·군·구 목록: meta 제공, 목록 밖 값 거부 (인천 2026 개편 반영)', async () => {
+    const m = (await http().get('/api/v1/startup/meta').expect(200)).body;
+    expect(Object.keys(m.sigungu)).toEqual(m.sido);
+    expect(m.sigungu['서울']).toHaveLength(25);
+    expect(m.sigungu['경기']).toContain('의정부시');
+    expect(m.sigungu['인천']).toEqual(expect.arrayContaining(['제물포구', '영종구', '검단구']));
+    expect(m.sigungu['세종']).toEqual(['세종시']);
+    expect(m.sigunguBasis).toContain('2026-07-01');
+    const u = await signup(app);
+    expect((await http().put('/api/v1/me/startup-profile').set(u.auth).send({ industry: null, sido: '경기', sigungu: '마포구', stage: 'PREP', budget: '' }).expect(400)).body.code).toBe('INVALID_SIGUNGU');
+    expect((await http().put('/api/v1/me/startup-profile').set(u.auth).send({ industry: null, sido: '경기', sigungu: '', stage: 'PREP', budget: '' }).expect(400)).body.code).toBe('INVALID_SIGUNGU');
+    await http().put('/api/v1/me/startup-profile').set(u.auth).send({ industry: null, sido: '', sigungu: '', stage: 'INTEREST', budget: '' }).expect(200);
+  });
+
+  it('파트너 상담 신청: 동의 필수·연락처 차단·중복 409, 내부 기록만(업체 전송 보류), 사용자 취소, 관리자 상태 변경·알림·감사', async () => {
+    const u = await signup(app), other = await signup(app), op = await signup(app, { role: 'OPERATOR' });
+    const body = { service: '지역 키워드 광고 상담', region: '경기 의정부시', timing: '3개월 이내', contact: '앱 알림', memo: '개업 전 대출 상담도 궁금해요', consent: true };
+    expect((await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send({ ...body, consent: false }).expect(400)).body.code).toBe('CONSENT_REQUIRED');
+    expect((await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send({ ...body, timing: '내일' }).expect(400)).body.code).toBe('INVALID_INPUT');
+    expect((await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send({ ...body, memo: '010-1234-5678 로 연락주세요' }).expect(400)).body.code).toBe('TEXT_CONTACT');
+    await http().post('/api/v1/startup/partners/nope/inquiries').set(u.auth).send(body).expect(404);
+    await http().post('/api/v1/startup/partners/pt-1/inquiries').send(body).expect(401);
+    const q = (await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send(body).expect(201)).body;
+    expect(q).toMatchObject({ partnerName: '동네광고랩', status: 'RECEIVED', statusLabel: '접수 완료', isDemoPartner: true, delivery: 'HELD', deliveredAt: null, memo: '개업 전 대출 상담도 궁금해요' });
+    expect((await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send(body).expect(409)).body.code).toBe('DUPLICATE_INQUIRY');
+    const row = await prisma.startupInquiry.findUniqueOrThrow({ where: { id: q.id } });
+    expect(row.consentVersion).toMatch(/^su-partner-consent-/); expect(row.consentAt).toBeTruthy();
+    expect((await http().get('/api/v1/me/startup-inquiries').set(other.auth).expect(200)).body).toEqual([]);
+    await http().post(`/api/v1/me/startup-inquiries/${q.id}/cancel`).set(other.auth).expect(404);
+
+    await http().get('/api/v1/admin/startup/inquiries').set(u.auth).expect(403);
+    const list = (await http().get('/api/v1/admin/startup/inquiries?status=RECEIVED').set(op.auth).expect(200)).body;
+    expect(list.find((x: any) => x.id === q.id)).toMatchObject({ events: [expect.objectContaining({ status: 'RECEIVED', by: 'USER' })] });
+    await http().patch(`/api/v1/admin/startup/inquiries/${q.id}`).set(op.auth).send({ status: 'RECEIVED' }).expect(400);
+    const r = (await http().patch(`/api/v1/admin/startup/inquiries/${q.id}`).set(op.auth).send({ status: 'REVIEW', note: '제휴 확정 전 보류' }).expect(200)).body;
+    expect(r.statusLabel).toBe('업체 확인 대기');
+    expect(await prisma.notification.count({ where: { userId: u.id, type: 'STARTUP_INQUIRY' } })).toBe(1);
+    expect(await prisma.adminAuditLog.count({ where: { actorId: op.id, action: 'STARTUP_INQUIRY_STATUS', targetId: q.id } })).toBe(1);
+
+    const c = (await http().post(`/api/v1/me/startup-inquiries/${q.id}/cancel`).set(u.auth).expect(200)).body;
+    expect(c.status).toBe('CANCELED');
+    expect((await http().post(`/api/v1/me/startup-inquiries/${q.id}/cancel`).set(u.auth).expect(400)).body.code).toBe('INQUIRY_CLOSED');
+    expect((await http().patch(`/api/v1/admin/startup/inquiries/${q.id}`).set(op.auth).send({ status: 'DONE' }).expect(400)).body.code).toBe('INQUIRY_CLOSED');
+    await http().post('/api/v1/startup/partners/pt-1/inquiries').set(u.auth).send(body).expect(201); // 취소 후 재신청 가능
+    expect(await prisma.startupInquiryEvent.count({ where: { inquiryId: q.id } })).toBe(3);
+    expect(await prisma.startupInquiry.count({ where: { deliveredAt: { not: null } } })).toBe(0);
+  });
+
+  it('재단 공지: 관리자 등록(https·금리/한도는 출처·기준일 필수)·숨김·감사, 공개 조회는 시·도별', async () => {
+    const op = await signup(app, { role: 'OPERATOR' }), u = await signup(app);
+    const base = { sido: '경기', title: '창업 소상공인 특례보증 안내', type: 'GUARANTEE' };
+    await http().post('/api/v1/admin/startup/fund-notices').set(u.auth).send(base).expect(403);
+    expect((await http().post('/api/v1/admin/startup/fund-notices').set(op.auth).send({ ...base, url: 'http://x.kr' }).expect(400)).body.code).toBe('OFFICIAL_URL_REQUIRED');
+    expect((await http().post('/api/v1/admin/startup/fund-notices').set(op.auth).send({ ...base, rate: '연 3.5%' }).expect(400)).body.code).toBe('BASIS_REQUIRED');
+    expect((await http().post('/api/v1/admin/startup/fund-notices').set(op.auth).send({ ...base, sido: '경기도' }).expect(400)).body.code).toBe('INVALID_REGION');
+    const n = (await http().post('/api/v1/admin/startup/fund-notices').set(op.auth).send({ ...base, url: 'https://www.gcgf.or.kr/notice/1', rate: '연 3.5% 내외', limit: '최대 5천만 원', basis: '경기신보 2026-12-01 공고' }).expect(201)).body;
+    await http().post('/api/v1/admin/startup/fund-notices').set(op.auth).send({ sido: '서울', title: '서울 안내', type: 'LOAN' }).expect(201);
+    const pub = (await http().get(`/api/v1/startup/fund-notices?sido=${encodeURIComponent('경기')}`).expect(200)).body;
+    expect(pub).toHaveLength(1);
+    expect(pub[0]).toMatchObject({ title: base.title, typeLabel: '보증', rate: '연 3.5% 내외', limit: '최대 5천만 원', basis: '경기신보 2026-12-01 공고' });
+    await http().patch(`/api/v1/admin/startup/fund-notices/${n.id}`).set(op.auth).send({ status: 'HIDDEN' }).expect(200);
+    expect((await http().get(`/api/v1/startup/fund-notices?sido=${encodeURIComponent('경기')}`).expect(200)).body).toEqual([]);
+    const actions = (await prisma.adminAuditLog.findMany({ where: { actorId: op.id } })).map((a) => a.action);
+    expect(actions.filter((a) => a === 'FUND_NOTICE_CREATE')).toHaveLength(2);
+    expect(actions).toContain('FUND_NOTICE_STATUS');
+  });
 });
