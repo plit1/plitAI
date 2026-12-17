@@ -74,6 +74,8 @@ try {
   await u.getByRole('button', { name: '저장하기' }).click();
   await u.getByText('취업 희망정보를 저장했어요.').waitFor();
   await u.goto(`${WEB}/jobs`);
+  await u.getByRole('heading', { name: '맞춤 추천을 켜면 내 자격증 기준으로 공고를 골라드려요' }).waitFor(); // 취업 추천 동의 전
+  await u.getByRole('button', { name: '취업 추천 기능 동의하고 보기' }).click();
   const rec = u.getByRole('region', { name: '내 자격증 맞춤 공고' });
   await rec.getByTestId('job-card').first().waitFor();
   const recCount = await rec.getByTestId('job-card').count();
@@ -90,6 +92,24 @@ try {
   await u.getByRole('heading', { name: '전기기사 관련 직무 및 채용공고' }).waitFor();
   await u.getByTestId('job-card').first().waitFor();
   step(3, `취업: 보유 자격증 등록 → 맞춤 공고 ${recCount}건 → 상세 맞춤 이유·데모 고지 → 관심 저장, 자격증별 공고`);
+
+  // 3-1. 동의 관리(동의 시각 표시)·알림 설정 저장·내 취업정보 삭제
+  await u.goto(`${WEB}/jobs/settings`);
+  await u.getByText(/맞춤 공고 계산에만 사용해요\. · 동의 /).waitFor();
+  const newAlert = u.getByRole('switch', { name: '내 조건에 맞는 신규 공고 알림' });
+  if (await newAlert.isChecked()) throw new Error('신규 공고 알림이 기본으로 켜져 있음');
+  await u.locator('label[for="jb-n-new"]').click(); // 서버 저장 후 켜짐 (제어 컴포넌트)
+  await u.waitForFunction(() => document.querySelector('#jb-n-new')?.checked === true);
+  await u.reload();
+  await u.getByRole('switch', { name: '내 조건에 맞는 신규 공고 알림' }).waitFor({ state: 'attached' });
+  if (!(await u.getByRole('switch', { name: '내 조건에 맞는 신규 공고 알림' }).isChecked())) throw new Error('알림 설정이 저장되지 않음');
+  await u.getByRole('button', { name: '취업정보 삭제' }).click();
+  await u.getByText('취업정보를 삭제했어요.').waitFor();
+  await u.locator('.jb-certlist li', { hasText: '전기기사' }).waitFor({ state: 'detached' });
+  if (await u.getByRole('switch', { name: '취업 추천 기능 이용 동의 (선택)' }).isChecked()) throw new Error('삭제 후에도 동의 상태');
+  await u.goto(`${WEB}/jobs/saved`);
+  await u.getByText('저장한 관심공고가 없어요').waitFor();
+  step('3-1', '취업 동의 관리(동의 시각)·신규 공고 알림 켜기 저장 → 내 취업정보 삭제(본인 신고·관심공고·동의 초기화)');
 
   // 4. 창업: 네일 자격증 → 추천 업종 네일숍 → 경기 수원 준비 단계 저장 → 맞춤 지원사업 → 로드맵 2단계 → 지역 재단 강조
   await u.goto(`${WEB}/startup`);

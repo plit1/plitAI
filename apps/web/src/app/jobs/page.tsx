@@ -3,10 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search, Settings, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
-import { ButtonLink, cx } from '@/components/demo-ui';
+import { Button, ButtonLink, cx } from '@/components/demo-ui';
+import { api } from '@/lib/api';
+import { errText } from '@/components/community';
 import { daysLeft, isClosed, JB_COPY, JbCertChip, JbEmpty, JbError, JbJobList, JbProviderBanner, JbShell, JbSkeleton, Job, JobProfile, JOBS_POLICY } from '@/components/jobs';
 
-interface List { items: Job[]; total: number; regions: string[]; employment: string[]; experience: Record<string, string> }
+interface List { items: Job[]; total: number; consent?: boolean; regions: string[]; employment: string[]; experience: Record<string, string> }
 const TABS = [['fit', '내 자격증 맞춤'], ['planned', '취득 예정'], ['junior', '신입·주니어'], ['region', '지역별'], ['urgent', '마감 임박']] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -46,6 +48,13 @@ export default function Jobs() {
   }, [data, tab, regionSel, focusCert]);
   const onSaved = (id: string, saved: boolean) => data && setData({ ...data, items: data.items.map((j) => (j.id === id ? { ...j, saved } : j)) });
   const gated = (tab === 'fit' || tab === 'planned') && !me && !focusCert;
+  const needConsent = !!me && data?.consent === false && (tab === 'fit' || tab === 'planned');
+  const [agreeing, setAgreeing] = useState(false); const [agreeErr, setAgreeErr] = useState('');
+  const agree = async () => {
+    setAgreeing(true); setAgreeErr('');
+    try { await api('/me/job-settings/consent', { method: 'PUT', json: { agreed: true, source: 'GATE' } }); reload(); }
+    catch (e) { setAgreeErr(errText(e)); } finally { setAgreeing(false); }
+  };
   const tabLabel = TABS.find((t) => t[0] === tab)![1];
   const p = prof.data;
 
@@ -99,6 +108,15 @@ export default function Jobs() {
             <p className="rf-muted">챌린지 참여·합격 인증 기록, 본인 신고 자격증, 희망 직무·지역·경력·고용형태를 PLIT 안에서 추천 계산에만 사용해요. 기업이나 외부 채용사이트에는 전달하지 않아요.</p>
             <div className="flex flex-wrap gap-2"><ButtonLink href="/login?next=/jobs">로그인하고 맞춤 공고 보기</ButtonLink><button type="button" className="rounded-xl border border-ink-line px-4 text-sm font-semibold" onClick={() => setTab('junior')}>신입·주니어 공고 보기</button></div>
             <p className="rf-fine">로그인하지 않아도 키워드 검색·신입/지역/마감 임박 목록은 볼 수 있어요.</p>
+          </div>
+        ) : needConsent ? (
+          <div className="jb-gate rounded-2xl bg-surface">
+            <span className="rf-gate-ic"><ShieldCheck size={20} aria-hidden /></span>
+            <h2 className="rf-h2">맞춤 추천을 켜면 내 자격증 기준으로 공고를 골라드려요</h2>
+            <p className="rf-muted">챌린지 참여·합격 인증 기록, 본인 신고 자격증, 희망 직무·지역·경력·고용형태를 PLIT 안에서 추천 계산에만 사용해요. 기업이나 외부 채용사이트에는 전달하지 않아요.</p>
+            <div className="flex flex-wrap gap-2"><Button disabled={agreeing} onClick={agree}>취업 추천 기능 동의하고 보기</Button><ButtonLink href="/jobs/settings" variant="outline">동의 내용 자세히 보기</ButtonLink></div>
+            {agreeErr && <p className="rf-fine text-red-600" role="alert">{agreeErr}</p>}
+            <p className="rf-fine">동의하지 않아도 키워드 검색·신입/지역/마감 임박 목록은 볼 수 있어요. 동의는 취업 희망정보에서 언제든 철회할 수 있어요.</p>
           </div>
         ) : loading && !data ? <JbSkeleton /> : error ? <JbError message={error.message} onRetry={reload} /> : (
           <>

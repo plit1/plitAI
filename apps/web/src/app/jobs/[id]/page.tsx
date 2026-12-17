@@ -53,6 +53,7 @@ export default function JobDetail() {
           <section className="jb-sec rounded-2xl bg-surface" aria-labelledby="jb-why">
             <h2 id="jb-why" className="rf-h2">추천 이유</h2>
             {!me ? <p className="rf-muted">로그인하면 내 자격증·희망 조건 기준의 추천 이유를 보여드려요.</p>
+              : j.consent === false ? <p className="rf-muted">취업 추천 기능 이용에 동의하면 내 자격증·희망 조건 기준의 추천 이유를 보여드려요. <a className="font-semibold underline" href="/jobs/settings">동의 관리</a></p>
               : j.match && j.match.reasons.length ? <ul className="jb-reasons is-full">{j.match.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
                 : <p className="rf-muted">내 자격증·희망 조건과 직접 일치하는 항목이 없어요. 참고용 공고예요.</p>}
             <p className="rf-fine">맞춤도는 자격증·직무 키워드·희망 조건 기준의 참고 등급이에요. 합격 가능성을 뜻하지 않아요.</p>

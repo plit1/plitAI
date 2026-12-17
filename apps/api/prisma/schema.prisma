@@ -920,6 +920,31 @@ model JobProfile {
   updatedAt  DateTime @updatedAt
 }
 
+/// 취업 추천 동의·공고 알림 설정 (사용자당 1행). 외부 제공 동의는 기능이 없어 받지 않음
+model JobSettings {
+  userId             String    @id
+  recommendConsent   Boolean   @default(false)
+  recommendConsentAt DateTime?
+  alertJoin          Boolean   @default(true) // 챌린지 참가 시 연관 직무 안내
+  alertClear         Boolean   @default(true) // 합격 인증 승인 시 공고 안내
+  alertDeadline      Boolean   @default(true) // 관심공고 마감 3일 전
+  alertNew           Boolean   @default(false) // 조건에 맞는 신규 공고
+  alertNewSince      DateTime? // 신규 공고 알림을 켠 시각 (이후 등록 공고만)
+  updatedAt          DateTime  @updatedAt
+}
+
+/// 취업 추천 동의 이력 (append-only — 동의·철회·취업정보 삭제 시 1행씩)
+model JobConsentLog {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String // RECOMMEND
+  agreed    Boolean
+  source    String // SETTINGS | GATE | DELETE
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model SavedJob {
   userId    String
   jobId     String

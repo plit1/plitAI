@@ -17,7 +17,7 @@ export interface JobMatch { score: number; level: 'HIGH' | 'MID' | 'LOW' | 'CLOS
 export interface Job {
   id: string; provider: string; isDemo: boolean; companyName: string; title: string; workLocation: string; region: string; employmentType: string; experience: string; experienceLabel: string;
   education: string | null; salary: string | null; requiredCerts: { id: string; name: string }[]; preferredCerts: { id: string; name: string }[]; categories: string[];
-  postedAt: string; expiresAt: string | null; life: string; originalUrl: string | null; fetchedAt: string; match?: JobMatch; saved?: boolean;
+  postedAt: string; expiresAt: string | null; life: string; originalUrl: string | null; fetchedAt: string; match?: JobMatch; saved?: boolean; consent?: boolean;
 }
 export interface JobProfile {
   regions: string[]; roles: string[]; experience: string | null; employment: string[]; certs: MyCert[];

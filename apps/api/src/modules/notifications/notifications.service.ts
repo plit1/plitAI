@@ -53,7 +53,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   /**
    * 일일 배치 (6시간 주기·재실행 안전):
    *  - 포인트 만료 7일 전 안내 (적립 로트별 1회)
-   *  - 관심 공고·지원사업 마감 3일 전 안내 (항목별 1회)
+   *  - 관심 공고·지원사업 마감 3일 전 안내 (항목별 1회 · 공고는 취업 알림 설정 alertDeadline 을 끈 사용자 제외)
    */
   async runDaily(now = new Date()) {
     const soon = new Date(now.getTime() + 7 * DAY), d3 = new Date(now.getTime() + 3 * DAY);
@@ -64,7 +64,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     const pts = await this.notifyMany(this.prisma, lots.map((l) => ({
       userId: l.userId, type: 'POINTS_EXPIRING', title: '곧 만료되는 포인트가 있어요', body: `${kstDate(l.expiresAt)} 에 만료 예정인 적립 포인트가 있어요. 포인트몰에서 사용해 보세요.`, link: '/my/points', dedupeKey: `points-expiring:${l.id}`,
     })));
-    const jobs = await this.prisma.savedJob.findMany({ where: { job: { status: 'ACTIVE', expiresAt: { gt: now, lte: d3 } } }, include: { job: { select: { id: true, title: true, companyName: true, expiresAt: true } } } });
+    const muted = (await this.prisma.jobSettings.findMany({ where: { alertDeadline: false }, select: { userId: true } })).map((s) => s.userId);
+    const jobs = await this.prisma.savedJob.findMany({ where: { userId: { notIn: muted }, job: { status: 'ACTIVE', expiresAt: { gt: now, lte: d3 } } }, include: { job: { select: { id: true, title: true, companyName: true, expiresAt: true } } } });
     const progs = await this.prisma.savedProgram.findMany({ where: { program: { status: 'ACTIVE', applyEnd: { gt: now, lte: d3 } } }, include: { program: { select: { id: true, title: true, applyEnd: true } } } });
     const closing = await this.notifyMany(this.prisma, [
       ...jobs.map((s) => ({ userId: s.userId, type: 'SAVED_JOB_CLOSING', title: '관심 공고 마감이 다가와요', body: `${s.job.companyName} · ${s.job.title} — ${kstDate(s.job.expiresAt!)} 마감`, link: `/jobs/${s.job.id}`, dedupeKey: `job-closing:${s.userId}:${s.job.id}` })),

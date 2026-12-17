@@ -21,6 +21,12 @@ export const JOB_PROVIDERS = (env: { WORK24_API_KEY?: string }) => [
 export class JobsService {
   constructor(private readonly prisma: PrismaService, private readonly myCerts: MyCertsService, private readonly audit: AuditService) {}
 
+  /** 맞춤 추천은 '취업 추천 기능 이용 동의'(선택) 후에만 계산한다 */
+  async consented(userId?: string) {
+    if (!userId) return false;
+    return !!(await this.prisma.jobSettings.findUnique({ where: { userId }, select: { recommendConsent: true } }))?.recommendConsent;
+  }
+
   private async context(userId?: string) {
     const [overrides, certs, profile, allCerts] = await Promise.all([
       this.prisma.certJobMap.findMany(),
@@ -56,9 +62,10 @@ export class JobsService {
     if (q.employment) where.employmentType = q.employment;
     if (q.experience) where.experience = { in: [q.experience, 'ANY'] };
     if (q.certId) where.OR = [{ requiredCerts: { has: q.certId } }, { preferredCerts: { has: q.certId } }];
+    const consent = await this.consented(userId);
     const [rows, ctx, saved] = await Promise.all([
       this.prisma.jobPosting.findMany({ where, take: 500, orderBy: { postedAt: 'desc' } }),
-      this.context(userId),
+      this.context(consent ? userId : undefined),
       userId ? this.prisma.savedJob.findMany({ where: { userId }, select: { jobId: true } }) : Promise.resolve([]),
     ]);
     const savedIds = new Set(saved.map((s) => s.jobId));
@@ -69,14 +76,15 @@ export class JobsService {
       const extra = (await this.prisma.jobPosting.findMany({ where: { status: 'ACTIVE', categories: { hasSome: kw.length ? kw : ['__none__'] } }, take: 200 })).filter((j) => !list.some((x) => x.id === j.id) && lifecycle(j, now) !== 'EXPIRED');
       list = [...list, ...extra];
     }
-    const items = list.map((j) => this.view(j, now, userId ? matchJob(j, { ...ctx, now }) : undefined, ctx.certName, userId ? savedIds.has(j.id) : undefined));
+    const items = list.map((j) => this.view(j, now, consent ? matchJob(j, { ...ctx, now }) : undefined, ctx.certName, userId ? savedIds.has(j.id) : undefined));
     if (q.sort === 'deadline') items.sort((a, b) => (a.expiresAt?.getTime() ?? Infinity) - (b.expiresAt?.getTime() ?? Infinity));
-    else if (q.sort === 'match' && userId) items.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
-    return { items, total: items.length, regions: REGIONS, employment: EMPLOYMENT, experience: EXPERIENCE, ...(q.certId ? { keywords: ctx.keywords(q.certId) } : {}) };
+    else if (q.sort === 'match' && consent) items.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
+    return { items, total: items.length, consent: userId ? consent : undefined, regions: REGIONS, employment: EMPLOYMENT, experience: EXPERIENCE, ...(q.certId ? { keywords: ctx.keywords(q.certId) } : {}) };
   }
 
   /** 맞춤 추천: 맞춤도 보통 이상, 점수순 */
   async recommended(userId: string) {
+    if (!(await this.consented(userId))) return { needsConsent: true, certs: await this.myCerts.list(userId), items: [] };
     const r = await this.search(userId, { sort: 'match' });
     const certs = await this.myCerts.list(userId);
     return { certs, items: r.items.filter((i) => i.match && (i.match.level === 'HIGH' || i.match.level === 'MID')).slice(0, 30) };
@@ -85,9 +93,10 @@ export class JobsService {
   async detail(id: string, userId?: string) {
     const j = await this.prisma.jobPosting.findUnique({ where: { id } });
     if (!j || j.status === 'ARCHIVED') throw NotFound('채용공고');
-    const ctx = await this.context(userId);
+    const consent = await this.consented(userId);
+    const ctx = await this.context(consent ? userId : undefined);
     const saved = userId ? !!(await this.prisma.savedJob.findUnique({ where: { userId_jobId: { userId, jobId: id } } })) : undefined;
-    return { ...this.view(j, new Date(), userId ? matchJob(j, { ...ctx, now: new Date() }) : undefined, ctx.certName, saved), providerJobId: j.providerJobId, description: j.description, notice: j.isDemo ? '시연용 가상 공고예요. 실제 회사·채용이 아니에요.' : '지원은 원문 공고에서 진행해요. PLIT 은 공고 정보를 모아 보여줄 뿐 채용을 중개하지 않아요.' };
+    return { ...this.view(j, new Date(), consent ? matchJob(j, { ...ctx, now: new Date() }) : undefined, ctx.certName, saved), providerJobId: j.providerJobId, description: j.description, ...(userId ? { consent } : {}), notice: j.isDemo ? '시연용 가상 공고예요. 실제 회사·채용이 아니에요.' : '지원은 원문 공고에서 진행해요. PLIT 은 공고 정보를 모아 보여줄 뿐 채용을 중개하지 않아요.' };
   }
 
   async setSaved(userId: string, jobId: string, on: boolean) {
@@ -123,6 +132,55 @@ export class JobsService {
     if (on) await this.prisma.userCertClaim.createMany({ data: [{ userId, certId }], skipDuplicates: true });
     else await this.prisma.userCertClaim.deleteMany({ where: { userId, certId } });
     return this.myCerts.list(userId);
+  }
+
+  // ── 동의·알림 설정·취업정보 삭제 ──
+  async settings(userId: string) {
+    const s = await this.prisma.jobSettings.findUnique({ where: { userId } });
+    const history = await this.prisma.jobConsentLog.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 10, select: { agreed: true, source: true, createdAt: true } });
+    return {
+      recommendConsent: s?.recommendConsent ?? false, recommendConsentAt: s?.recommendConsentAt ?? null,
+      alerts: { join: s?.alertJoin ?? true, clear: s?.alertClear ?? true, deadline: s?.alertDeadline ?? true, new: s?.alertNew ?? false },
+      history, thirdPartyConsent: { available: false, note: '이번 버전에서는 외부 기업·채용 플랫폼에 개인정보를 제공하지 않아요.' },
+    };
+  }
+
+  /** 동의·철회: 상태가 바뀔 때만 이력 1행 (append-only) */
+  async setConsent(userId: string, agreed: boolean, source: 'SETTINGS' | 'GATE') {
+    await this.prisma.$transaction(async (tx) => {
+      const cur = await tx.jobSettings.findUnique({ where: { userId } });
+      if ((cur?.recommendConsent ?? false) === agreed) return;
+      const data = { recommendConsent: agreed, recommendConsentAt: agreed ? new Date() : null };
+      await tx.jobSettings.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+      await tx.jobConsentLog.create({ data: { userId, kind: 'RECOMMEND', agreed, source } });
+    });
+    return this.settings(userId);
+  }
+
+  async setAlerts(userId: string, a: { join?: boolean; clear?: boolean; deadline?: boolean; new?: boolean }) {
+    const cur = await this.prisma.jobSettings.findUnique({ where: { userId } });
+    const data = {
+      ...(a.join === undefined ? {} : { alertJoin: a.join }), ...(a.clear === undefined ? {} : { alertClear: a.clear }),
+      ...(a.deadline === undefined ? {} : { alertDeadline: a.deadline }),
+      ...(a.new === undefined ? {} : { alertNew: a.new, alertNewSince: a.new ? (cur?.alertNew ? cur.alertNewSince : new Date()) : null }),
+    };
+    await this.prisma.jobSettings.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+    return this.settings(userId);
+  }
+
+  /** 내 취업정보 삭제: 희망 조건·본인 신고 자격증·관심공고·추천 동의·알림 설정. 챌린지·합격 인증 기록은 유지 */
+  async deleteInfo(userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const cur = await tx.jobSettings.findUnique({ where: { userId } });
+      const [profile, claims, saved] = [
+        (await tx.jobProfile.deleteMany({ where: { userId } })).count,
+        (await tx.userCertClaim.deleteMany({ where: { userId } })).count,
+        (await tx.savedJob.deleteMany({ where: { userId } })).count,
+      ];
+      await tx.jobSettings.deleteMany({ where: { userId } });
+      if (cur?.recommendConsent) await tx.jobConsentLog.create({ data: { userId, kind: 'RECOMMEND', agreed: false, source: 'DELETE' } });
+      return { deleted: { profile, claims, saved, consent: !!cur?.recommendConsent } };
+    });
   }
 
   // ── 관리자 ──
