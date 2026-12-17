@@ -5,13 +5,16 @@ import { useApi } from '@/lib/use-api';
 import { Badge, Spinner } from '@/components/ui';
 import { AdminError, AdminShell, fmtDate } from '@/components/admin';
 
-interface O { id: string; certId: string; certName: string; round: string; status: string; opensAt: string | null; recruitEnd: string; examDate: string; free: { cap: number; joined: number }; premium: { cap: number; joined: number } }
+interface O { id: string; certId: string; certName: string; round: string; status: string; opensAt: string | null; recruitEnd: string; examDate: string; free: { cap: number; joined: number }; premium: { cap: number; joined: number }; hidden?: boolean }
 const STATUSES = ['draft', 'upcoming', 'open', 'closed', 'running', 'ended', 'cancelled'];
 const STATUS_LABEL: Record<string, string> = { draft: '비공개', upcoming: '오픈 예정', open: '모집 중', closed: '모집 마감', running: '진행 중', ended: '종료', cancelled: '취소' };
 
+type Tab = 'open' | 'upcoming' | 'closed' | 'draft' | 'cancelled' | 'hidden';
+const TABS: { id: Tab; label: string }[] = [{ id: 'open', label: '모집 중' }, { id: 'upcoming', label: '오픈 예정' }, { id: 'closed', label: '마감' }, { id: 'draft', label: '비공개' }, { id: 'cancelled', label: '취소' }, { id: 'hidden', label: '숨김' }];
+
 export default function Offerings() {
-  const [status, setStatus] = useState<'open' | 'upcoming' | 'closed'>('open');
-  const list = useApi<O[]>(`/challenges?status=${status}`);
+  const [status, setStatus] = useState<Tab>('open');
+  const list = useApi<O[]>(`/admin/offerings?tab=${status}`);
   const certs = useApi<{ items: { id: string; name: string }[] }>('/certifications?sort=name');
   const [form, setForm] = useState({ id: '', certId: '', round: '', recruitEnd: '', examDate: '', durationDays: 56, status: 'open' as 'open' | 'upcoming', opensAt: '' });
   const [msg, setMsg] = useState<string | null>(null); const [err, setErr] = useState<{ code?: string; message: string } | null>(null);
@@ -32,12 +35,12 @@ export default function Offerings() {
         <button className="btn-primary sm:col-span-3">{form.status === 'upcoming' ? '오픈 예정 등록' : '회차 개설'}</button>
       </form>
       {err && <AdminError code={err.code} message={err.message} />}{msg && <p role="status" className="text-sm text-clear-deep">{msg}</p>}
-      <div className="flex gap-1" role="group" aria-label="상태">{(['open', 'upcoming', 'closed'] as const).map((s) => <button key={s} aria-pressed={status === s} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1 text-xs ${status === s ? 'bg-ink text-white' : 'text-ink-mute'}`}>{s === 'open' ? '모집 중' : s === 'upcoming' ? '오픈 예정' : '마감'}</button>)}</div>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="상태">{TABS.map((t) => <button key={t.id} aria-pressed={status === t.id} onClick={() => setStatus(t.id)} className={`rounded-full px-3 py-1 text-xs ${status === t.id ? 'bg-ink text-white' : 'text-ink-mute'}`}>{t.label}</button>)}</div>
       {list.loading ? <Spinner /> : list.error ? <AdminError message={list.error.message} /> : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-paper text-ink-mute"><tr><th className="p-2">회차</th><th className="p-2">모집 마감</th><th className="p-2">시험일</th><th className="p-2">플릿런</th><th className="p-2">부스터</th><th className="p-2">상태</th><th className="p-2">스터디룸</th></tr></thead>
-            <tbody>{list.data!.map((o) => (
+            <thead className="bg-paper text-ink-mute"><tr><th className="p-2">회차</th><th className="p-2">모집 마감</th><th className="p-2">시험일</th><th className="p-2">플릿런</th><th className="p-2">부스터</th><th className="p-2">상태</th><th className="p-2">공개</th><th className="p-2">스터디룸</th></tr></thead>
+            <tbody>{list.data!.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-ink-mute">이 상태의 회차가 없어요.</td></tr>}{list.data!.map((o) => (
               <tr key={o.id} className="border-t border-ink-line/60">
                 <td className="p-2"><p className="font-semibold">{o.certName}</p><p className="font-mono text-ink-mute">{o.id}</p></td>
                 <td className="p-2">{o.opensAt && o.status === 'upcoming' && <p className="text-gold">오픈 {fmtDate(o.opensAt)}</p>}{fmtDate(o.recruitEnd)}</td><td className="p-2">{fmtDate(o.examDate)}</td>
@@ -45,6 +48,7 @@ export default function Offerings() {
                 <td className="p-2"><label className="sr-only" htmlFor={`st-${o.id}`}>{o.id} 상태</label>
                   <select id={`st-${o.id}`} className="rounded border border-ink-line bg-surface p-1" value={o.status} onChange={(e) => { if (window.confirm(`${o.id} 상태를 '${STATUS_LABEL[e.target.value] ?? e.target.value}'(으)로 바꿀까요?`)) run(() => api(`/admin/offerings/${o.id}`, { method: 'PATCH', json: { status: e.target.value } }), '상태 변경'); }}>
                     {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select> {o.status === 'cancelled' && <Badge tone="risk">취소</Badge>}</td>
+                <td className="p-2"><button className="text-cobalt underline" aria-label={`${o.id} ${o.hidden ? '다시 공개' : '목록에서 숨기기'}`} onClick={() => { if (window.confirm(o.hidden ? `${o.id} 회차를 다시 공개할까요?` : `${o.id} 회차를 회원 목록·상세에서 숨길까요? (이미 참여한 회원의 대시보드는 유지)`)) run(() => api(`/admin/offerings/${o.id}`, { method: 'PATCH', json: { hidden: !o.hidden } }), o.hidden ? `${o.id} 다시 공개` : `${o.id} 숨김`); }}>{o.hidden ? '다시 공개' : '숨기기'}</button></td>
                 <td className="p-2"><button className="text-cobalt underline" onClick={() => { const v = window.prompt('스터디룸 종료 일시 (YYYY-MM-DD HH:mm, 비우면 예약 취소). 종료 후 7일 읽기 전용 → 채팅 삭제', ''); if (v === null) return; const closeAt = v.trim() ? new Date(v.trim().replace(' ', 'T') + ':00+09:00').toISOString() : null; run(() => api(`/admin/study-rooms/${o.id}`, { method: 'PATCH', json: { closeAt } }), closeAt ? `${o.id} 스터디룸 종료 예약` : `${o.id} 종료 예약 취소`); }}>종료 설정</button></td>
               </tr>
             ))}</tbody>

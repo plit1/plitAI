@@ -14,6 +14,7 @@ import { PolicyService } from '../policy/policy.service';
 import { AuditService } from './audit.service';
 import { MfaService } from '../auth/mfa.service';
 import { OpenAlertService } from '../challenges/open-alert.service';
+import { ChallengesService } from '../challenges/challenges.service';
 
 class UserQuery { @ApiPropertyOptional() @IsOptional() @IsString() q?: string; }
 class RoleDto { @ApiProperty({ enum: UserRole }) @IsEnum(UserRole) role: UserRole; }
@@ -41,6 +42,9 @@ class OfferingDto {
   @ApiPropertyOptional({ enum: ['open', 'upcoming', 'draft'] }) @IsOptional() @IsIn(['open', 'upcoming', 'draft']) status?: 'open' | 'upcoming' | 'draft';
   @ApiPropertyOptional({ description: '오픈 예정 회차의 모집 시작 시각 (status=upcoming 이면 필수)' }) @IsOptional() @IsDateString() opensAt?: string;
 }
+class AdminOfferingQuery {
+  @ApiPropertyOptional({ enum: ['open', 'upcoming', 'closed', 'draft', 'cancelled', 'hidden'] }) @IsOptional() @IsIn(['open', 'upcoming', 'closed', 'draft', 'cancelled', 'hidden']) tab?: string;
+}
 class OfferingPatchDto {
   @ApiPropertyOptional() @IsOptional() @IsDateString() opensAt?: string;
   @ApiPropertyOptional({ enum: OfferingStatus }) @IsOptional() @IsEnum(OfferingStatus) status?: OfferingStatus;
@@ -61,7 +65,7 @@ function checkOpensAt(status: string, opensAt: Date | null, recruitEnd: Date) {
 @Roles('OPERATOR')
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService, private readonly openAlerts: OpenAlertService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService, private readonly openAlerts: OpenAlertService, private readonly challenges: ChallengesService) {}
 
   @Get('stats')
   async stats() {
@@ -165,6 +169,20 @@ export class AdminController {
       await this.audit.log(tx, { actorId: a.id, action: 'POLICY_PUBLISH', targetType: 'PolicyVersion', targetId: dto.version, before: r.before, after: r.after, ip: req.ip });
       return r.after;
     });
+  }
+
+  /** 관리자 회차 목록: 공개 목록과 달리 비공개(draft)·취소·숨김 회차도 조회 (모집 중 탭은 마감일 지난 회차 제외) */
+  @Get('offerings')
+  async offerings(@Query() q: AdminOfferingQuery) {
+    const tab = q.tab ?? 'open';
+    const where: Prisma.ChallengeOfferingWhereInput =
+      tab === 'hidden' ? { hidden: true }
+      : tab === 'open' || tab === 'closed' ? { hidden: false, status: { in: ['open', 'closed', 'running', 'ended'] } }
+      : { hidden: false, status: tab as OfferingStatus };
+    const rows = await this.prisma.challengeOffering.findMany({ where, include: { cert: true }, orderBy: [{ opensAt: { sort: 'asc', nulls: 'last' } }, { recruitEnd: 'asc' }], take: 500 });
+    const list = rows.map((o) => ({ ...this.challenges.view(o), hidden: o.hidden }));
+    // 모집 중/마감은 화면 표시와 같은 기준(마감일 지나면 마감)으로 나눈다
+    return tab === 'open' ? list.filter((o) => o.status === 'open') : tab === 'closed' ? list.filter((o) => o.status !== 'open') : list;
   }
 
   @Post('offerings')

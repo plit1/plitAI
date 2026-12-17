@@ -105,6 +105,14 @@ try {
   await admin.locator('#st-engineer-info-2027-2').waitFor();
   if ((await admin.locator('#st-engineer-info-2027-2').evaluate((el) => el.selectedOptions[0].text)) !== '오픈 예정') throw new Error('오픈 예정 회차 상태 표시 오류');
   await admin.getByRole('button', { name: '모집 중', exact: true }).click();
+  // 비공개·취소·숨김 탭 (관리자 전용 목록)
+  answer(); await admin.getByRole('button', { name: `${offeringId} 목록에서 숨기기` }).click();
+  await admin.getByText(`${offeringId} 숨김`).waitFor();
+  await admin.getByRole('button', { name: '숨김', exact: true }).click();
+  await admin.getByRole('button', { name: `${offeringId} 다시 공개` }).click();
+  await admin.getByText(`${offeringId} 다시 공개`).waitFor();
+  for (const t of ['비공개', '취소']) { await admin.getByRole('button', { name: t, exact: true }).click(); await admin.getByText('이 상태의 회차가 없어요.').or(admin.locator('tbody tr').first()).first().waitFor(); }
+  await admin.getByRole('button', { name: '모집 중', exact: true }).click();
   await admin.goto(`${WEB}/admin/open-run`);
   answer(offeringId);
   await admin.locator('li', { hasText: '보세사' }).getByRole('button', { name: '회차 연결' }).click();
