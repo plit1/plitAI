@@ -7,7 +7,7 @@ import type { Request, Response } from 'express';
 import { AllowPendingPassword, AuthUser, CurrentUser, Public } from '../../common/auth.decorators';
 import { AppError } from '../../common/errors';
 import { limit } from '../../common/throttle';
-import { ChangePasswordDto, LoginDto, MfaCodeDto, MfaLoginDto, PasswordResetConfirmDto, PasswordResetRequestDto, SignupDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, MfaCodeDto, MfaLoginDto, MfaRecoveryLoginDto, PasswordResetConfirmDto, PasswordResetRequestDto, SignupDto } from './auth.dto';
 import { MfaService } from './mfa.service';
 import { AuthService } from './auth.service';
 import { OAuthService } from './oauth.service';
@@ -54,10 +54,20 @@ export class AuthController {
     return this.respond(res, await this.tokens.issue(user, this.meta(req), { mfa: true }), user);
   }
 
+  /** OTP 기기를 잃었을 때: 복구 코드(1회용)로 2단계 통과 */
+  @Public() @Throttle({ default: { limit: limit(5), ttl: 60_000 } }) @HttpCode(200)
+  @Post('login/mfa/recovery')
+  async loginMfaRecovery(@Body() dto: MfaRecoveryLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { user, remaining } = await this.mfa.verifyStepWithRecovery(dto.mfaToken, dto.recoveryCode);
+    return { ...this.respond(res, await this.tokens.issue(user, this.meta(req), { mfa: true }), user), recoveryRemaining: remaining };
+  }
+
   @Get('mfa') mfaStatus(@CurrentUser() u: AuthUser) { return this.mfa.status(u.id); }
   @Post('mfa/enroll') mfaEnroll(@CurrentUser() u: AuthUser) { return this.mfa.beginEnroll(u.id); }
   @Throttle({ default: { limit: limit(10), ttl: 60_000 } }) @HttpCode(200)
   @Post('mfa/confirm') mfaConfirm(@CurrentUser() u: AuthUser, @Body() dto: MfaCodeDto) { return this.mfa.confirmEnroll(u.id, dto.code); }
+  @Throttle({ default: { limit: limit(10), ttl: 60_000 } })
+  @Post('mfa/recovery-codes') mfaRecoveryCodes(@CurrentUser() u: AuthUser, @Body() dto: MfaCodeDto) { return this.mfa.regenerateRecoveryCodes(u.id, dto.code); }
   @Throttle({ default: { limit: limit(10), ttl: 60_000 } }) @HttpCode(200)
   @Post('mfa/disable') mfaDisable(@CurrentUser() u: AuthUser, @Body() dto: MfaCodeDto) { return this.mfa.disable(u.id, dto.code); }
 

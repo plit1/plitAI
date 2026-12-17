@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { RecoveryCodes } from '@/components/recovery-codes';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
 import { ErrorBox, Spinner } from '@/components/ui';
@@ -19,7 +20,8 @@ function Account() {
   const consents = useApi<{ type: string; agreed: boolean }[]>(me ? '/me/consents' : null);
   const ids = useApi<{ provider: string; email: string | null }[]>(me ? '/me/identities' : null);
   const providers = useApi<{ social: string[] }>('/auth/providers');
-  const mfa = useApi<{ enabled: boolean }>(me ? '/auth/mfa' : null);
+  const mfa = useApi<{ enabled: boolean; recoveryRemaining: number }>(me ? '/auth/mfa' : null);
+  const [codes, setCodes] = useState<string[] | null>(null); const [rcCode, setRcCode] = useState('');
   const [nick, setNick] = useState(''); const [msg, setMsg] = useState<string | null>(sp.get('linked') ? `${PROVIDER[sp.get('linked')!] ?? ''} 계정을 연결했어요.` : null);
   const [err, setErr] = useState<string | null>(null);
   const [enroll, setEnroll] = useState<{ secret: string; otpauthUrl: string } | null>(null); const [code, setCode] = useState('');
@@ -84,13 +86,18 @@ function Account() {
       </Section>
 
       <Section title="2단계 인증 (OTP)">
-        {mfa.loading ? <Spinner /> : mfa.data?.enabled ? (
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('/auth/mfa/disable', { method: 'POST', json: { code } }); setCode(''); await logout(); router.push('/login'); }, '해제했어요. 다시 로그인해주세요.'); }}>
+        {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
+        {mfa.loading ? <Spinner /> : mfa.data?.enabled ? (<>
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await api<{ recoveryCodes: string[] }>('/auth/mfa/recovery-codes', { method: 'POST', json: { code: rcCode } }); setCodes(r.recoveryCodes); setRcCode(''); await mfa.reload(); }, '복구 코드를 새로 받았어요. 이전 코드는 더 이상 쓸 수 없어요.'); }}>
+            <p className="text-sm text-ink-soft">남은 복구 코드 <b className={mfa.data.recoveryRemaining <= 2 ? 'text-risk' : 'text-ink'} data-testid="recovery-remaining">{mfa.data.recoveryRemaining}개</b>{mfa.data.recoveryRemaining <= 2 && ' — 새로 받아두세요.'}</p>
+            <div className="flex gap-2"><label htmlFor="rc" className="sr-only">복구 코드 재발급용 현재 코드</label><input id="rc" inputMode="numeric" maxLength={6} placeholder="현재 6자리 코드" className="input" value={rcCode} onChange={(e) => setRcCode(e.target.value.replace(/\D/g, ''))} /><button className="btn-ghost shrink-0 border border-ink-line">복구 코드 새로 받기</button></div>
+          </form>
+          <form className="space-y-2 border-t border-ink-line pt-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('/auth/mfa/disable', { method: 'POST', json: { code } }); setCode(''); await logout(); router.push('/login'); }, '해제했어요. 다시 로그인해주세요.'); }}>
             <p className="text-sm text-clear-deep">사용 중이에요. 해제하면 모든 기기에서 로그아웃돼요.</p>
             <div className="flex gap-2"><label htmlFor="off" className="sr-only">현재 코드</label><input id="off" inputMode="numeric" maxLength={6} placeholder="현재 6자리 코드" className="input" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /><button className="btn-ghost shrink-0 border border-ink-line">해제</button></div>
           </form>
-        ) : enroll ? (
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('/auth/mfa/confirm', { method: 'POST', json: { code } }); setEnroll(null); setCode(''); await mfa.reload(); }, '2단계 인증을 켰어요. 다음 로그인부터 코드를 입력해요.'); }}>
+        </>) : enroll ? (
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await api<{ recoveryCodes: string[] }>('/auth/mfa/confirm', { method: 'POST', json: { code } }); setCodes(r.recoveryCodes); setEnroll(null); setCode(''); await mfa.reload(); }, '2단계 인증을 켰어요. 다음 로그인부터 코드를 입력해요.'); }}>
             <p className="text-sm">인증 앱(Google Authenticator 등)에서 <b>키 직접 입력</b>을 선택하고 아래 키를 입력하세요.</p>
             <p className="break-all rounded-xl bg-paper p-3 font-mono text-sm" aria-label="설정 키">{enroll.secret.replace(/(.{4})/g, '$1 ').trim()}</p>
             <a href={enroll.otpauthUrl} className="text-xs text-cobalt underline">이 기기의 인증 앱으로 열기</a>

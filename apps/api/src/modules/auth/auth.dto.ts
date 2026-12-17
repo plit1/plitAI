@@ -27,6 +27,10 @@ export class PasswordResetConfirmDto {
 
 export class MfaCodeDto { @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/, { message: '6자리 숫자를 입력해주세요.' }) code: string; }
 export class MfaLoginDto extends MfaCodeDto { @ApiProperty() @IsString() @Length(20, 2000) mfaToken: string; }
+export class MfaRecoveryLoginDto {
+  @ApiProperty() @IsString() @Length(20, 2000) mfaToken: string;
+  @ApiProperty({ example: 'ABCD-EFGH-JKLM' }) @Matches(/^[A-Za-z0-9\s-]{12,20}$/, { message: '복구 코드 12자리를 입력해주세요.' }) recoveryCode: string;
+}
 
 export class ChangePasswordDto {
   @ApiProperty() @IsString() @MaxLength(128) currentPassword: string;

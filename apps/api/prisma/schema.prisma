@@ -78,6 +78,7 @@ model User {
   chatMessages     ChatMessage[]
   aiUsage          AiUsageLog[]
   openAlerts       OpenAlert[]
+  mfaRecoveryCodes MfaRecoveryCode[]
 
   @@index([status])
 }
@@ -1304,4 +1305,16 @@ model AiAnalysis {
   createdAt    DateTime @default(now())
 
   @@index([userId, offeringId, createdAt])
+}
+
+/// 2단계 인증 복구 코드 (1회용, HMAC 해시만 저장). 재발급·해제·관리자 초기화 시 모두 삭제
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -20,6 +20,7 @@ const REVIEWED_PUBLIC = [
   'POST /api/v1/ads/events',
   'GET /api/v1/ads/feed',
   'POST /api/v1/auth/login/mfa',
+  'POST /api/v1/auth/login/mfa/recovery',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/logout',
   'GET /api/v1/auth/oauth/:provider/callback',

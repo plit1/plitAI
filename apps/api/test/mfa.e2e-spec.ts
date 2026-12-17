@@ -18,8 +18,8 @@ describe('관리자 2단계 인증 (MFA) (e2e)', () => {
     const a = await h.signup(app, { role: 'OPERATOR' });
     const e = await http().post('/api/v1/auth/mfa/enroll').set(a.auth).expect(201);
     expect(e.body.otpauthUrl).toMatch(/^otpauth:\/\/totp\/PLIT/);
-    await http().post('/api/v1/auth/mfa/confirm').set(a.auth).send({ code: codeAt(e.body.secret) }).expect(200);
-    return { ...a, secret: e.body.secret as string };
+    const c = await http().post('/api/v1/auth/mfa/confirm').set(a.auth).send({ code: codeAt(e.body.secret) }).expect(200);
+    return { ...a, secret: e.body.secret as string, recoveryCodes: c.body.recoveryCodes as string[] };
   }
 
   it('MFA 없이 로그인한 관리자는 관리자 API 403 MFA_REQUIRED (일반 API 는 정상)', async () => {
@@ -83,6 +83,37 @@ describe('관리자 2단계 인증 (MFA) (e2e)', () => {
     await http().post(`/api/v1/admin/users/${sa.id}/mfa/reset`).set(auth).send({ reason: '본인' }).expect(400);
     await http().post(`/api/v1/admin/users/${b.id}/mfa/reset`).set(auth).send({ reason: 'OTP 기기 분실' }).expect(201);
     expect((await h.prisma.user.findUniqueOrThrow({ where: { id: b.id } })).mfaEnabledAt).toBeNull();
+    expect(await h.prisma.mfaRecoveryCode.count({ where: { userId: b.id } })).toBe(0); // 복구 코드도 삭제
     expect(await h.prisma.adminAuditLog.count({ where: { action: 'USER_MFA_RESET', targetId: b.id } })).toBe(1);
   });
+
+  it('복구 코드: 등록 시 10개 1회 표시(해시 저장) → OTP 대신 로그인 1회용 → 재발급 시 이전 코드 폐기', async () => {
+    const a = await enrolledAdmin();
+    expect(a.recoveryCodes).toHaveLength(10);
+    expect(new Set(a.recoveryCodes).size).toBe(10);
+    a.recoveryCodes.forEach((c) => expect(c).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/));
+    const rows = await h.prisma.mfaRecoveryCode.findMany({ where: { userId: a.id } });
+    expect(rows.map((r) => r.codeHash).join()).not.toContain(a.recoveryCodes[0].replace(/-/g, ''));
+    expect((await http().get('/api/v1/auth/mfa').set(a.auth).expect(200)).body).toMatchObject({ enabled: true, recoveryRemaining: 10 });
+
+    const step = async () => (await http().post('/api/v1/auth/login').send({ email: a.email, password: 'abcd1234' }).expect(200)).body.mfaToken as string;
+    // 소문자·하이픈 없이 입력해도 인정, 같은 코드 두 번은 거절
+    const loose = a.recoveryCodes[0].toLowerCase().replace(/-/g, ' ');
+    const ok = await http().post('/api/v1/auth/login/mfa/recovery').send({ mfaToken: await step(), recoveryCode: loose }).expect(200);
+    expect(ok.body).toMatchObject({ recoveryRemaining: 9 });
+    expect(ok.body.accessToken).toBeTruthy();
+    await http().get('/api/v1/admin/stats').set('Authorization', `Bearer ${ok.body.accessToken}`).expect(200); // MFA 세션
+    expect((await http().post('/api/v1/auth/login/mfa/recovery').send({ mfaToken: await step(), recoveryCode: a.recoveryCodes[0] }).expect(401)).body.code).toBe('MFA_RECOVERY_INVALID');
+    expect((await http().post('/api/v1/auth/login/mfa/recovery').send({ mfaToken: 'x'.repeat(30), recoveryCode: a.recoveryCodes[1] }).expect(401)).body.code).toBe('MFA_TOKEN_INVALID');
+    const n = await h.prisma.notification.findFirst({ where: { userId: a.id, type: 'MFA_RECOVERY_USED' } });
+    expect(n?.body).toContain('남은 복구 코드 9개');
+
+    // 재발급: 현재 OTP 필요, 이전 코드 무효
+    await new Promise((r) => setTimeout(r, Math.max(0, 30_000 - (Date.now() % 30_000)) + 200)); // 다음 OTP 단계
+    const re = await http().post('/api/v1/auth/mfa/recovery-codes').set(a.auth).send({ code: codeAt(a.secret) }).expect(201);
+    expect(re.body.recoveryCodes).toHaveLength(10);
+    expect((await http().post('/api/v1/auth/login/mfa/recovery').send({ mfaToken: await step(), recoveryCode: a.recoveryCodes[1] }).expect(401)).body.code).toBe('MFA_RECOVERY_INVALID');
+    await http().post('/api/v1/auth/login/mfa/recovery').send({ mfaToken: await step(), recoveryCode: re.body.recoveryCodes[0] }).expect(200);
+
+  }, 60_000);
 });

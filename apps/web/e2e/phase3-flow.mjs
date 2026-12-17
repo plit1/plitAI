@@ -40,6 +40,9 @@ try {
   await admin.getByPlaceholder('앱에 표시된 6자리').fill(totp(secret));
   await admin.getByRole('button', { name: '확인' }).click();
   await admin.getByText('2단계 인증을 켰어요').waitFor();
+  const rcodes = await admin.getByTestId('recovery-codes').locator('li').allInnerTexts();
+  if (rcodes.length !== 10) throw new Error(`복구 코드 10개가 아님: ${rcodes.length}`);
+  await admin.getByRole('button', { name: '보관했어요' }).click();
   await admin.getByRole('button', { name: '로그아웃' }).click();
   await login(admin, 'admin@plit.local', 'PlitAdmin123!', '/admin');
   await admin.getByLabel('인증 앱의 6자리 코드').fill(totp(secret, 1));
@@ -47,6 +50,20 @@ try {
   await admin.waitForURL((u) => u.pathname === '/admin');
   await admin.getByText('활성 회원').waitFor();
   step(2, 'TOTP 등록 → 비밀번호+OTP 로그인 → 관리자 대시보드');
+  // 2-1. OTP 기기 분실 가정: 다른 브라우저에서 복구 코드로 로그인 → 관리자 화면 → 남은 9개
+  {
+    const rc = await (await browser.newContext()).newPage();
+    await login(rc, 'admin@plit.local', 'PlitAdmin123!', '/admin');
+    await rc.getByRole('button', { name: /복구 코드로 로그인/ }).click();
+    await rc.getByLabel('복구 코드').fill(rcodes[0].toLowerCase());
+    await rc.getByRole('button', { name: '인증하고 로그인' }).click();
+    await rc.waitForURL((u) => u.pathname === '/admin');
+    await rc.getByText('활성 회원').waitFor();
+    await rc.goto(`${WEB}/my/account`);
+    await rc.getByTestId('recovery-remaining').filter({ hasText: '9개' }).waitFor();
+    await rc.close();
+    step('2-1', '복구 코드 10개 1회 표시 → 다른 브라우저에서 복구 코드로 로그인 → 관리자 화면, 남은 9개');
+  }
 
   // 3. 정책 발행 (오픈런 목표 2명)
   await admin.goto(`${WEB}/admin/policy`);

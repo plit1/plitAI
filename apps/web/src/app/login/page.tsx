@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { MfaCodeInput } from '@/components/mfa-code-input';
 import { useAuth } from '@/lib/auth';
 
 function LoginForm() {
   const router = useRouter(); const sp = useSearchParams();
   const next = sp.get('next')?.startsWith('/') ? sp.get('next')! : '/my';
   const { setSession } = useAuth();
-  const [mfaToken, setMfaToken] = useState<string | null>(null); const [otp, setOtp] = useState('');
+  const [mfaToken, setMfaToken] = useState<string | null>(null); const [otp, setOtp] = useState(''); const [useRc, setUseRc] = useState(false);
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(sp.get('error') ? '소셜 로그인에 실패했어요. 다시 시도해주세요.' : null);
   const [busy, setBusy] = useState(false); const [social, setSocial] = useState<string[]>([]); const [agree, setAgree] = useState(false);
@@ -19,7 +20,9 @@ function LoginForm() {
     e.preventDefault(); setBusy(true); setError(null);
     try {
       if (mfaToken) {
-        const r = await api<{ accessToken: string }>('/auth/login/mfa', { method: 'POST', json: { mfaToken, code: otp } });
+        const r = useRc
+          ? await api<{ accessToken: string }>('/auth/login/mfa/recovery', { method: 'POST', json: { mfaToken, recoveryCode: otp } })
+          : await api<{ accessToken: string }>('/auth/login/mfa', { method: 'POST', json: { mfaToken, code: otp } });
         await setSession(r.accessToken); router.push(next); return;
       }
       const r = await api<{ accessToken?: string; mfaRequired?: boolean; mfaToken?: string }>('/auth/login', { method: 'POST', json: { email, password } });
@@ -36,11 +39,7 @@ function LoginForm() {
       <h1 className="text-2xl font-black">로그인</h1>
       {sp.get('changed') && <p role="status" className="rounded-xl bg-clear-tint p-3 text-sm text-clear-deep">비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해주세요.</p>}
       {mfaToken ? (
-        <div>
-          <label htmlFor="otp" className="label">인증 앱의 6자리 코드</label>
-          <input id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} autoFocus className="input tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required />
-          <p className="mt-1 text-xs text-ink-mute">2단계 인증이 켜진 계정이에요. 5분 안에 입력해주세요.</p>
-        </div>
+        <MfaCodeInput useRc={useRc} setUseRc={(v) => { setUseRc(v); setOtp(''); }} value={otp} onChange={setOtp} />
       ) : (
         <>
           <div><label htmlFor="email" className="label">이메일</label><input id="email" type="email" autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
