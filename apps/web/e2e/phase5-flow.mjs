@@ -128,6 +128,24 @@ try {
   if (sql(`SELECT count(*) FROM "BoosterPass" WHERE "userId"='${userId}' AND "offeringId"='${other}' AND status='ACTIVE'`) !== '1') throw new Error('이용권 미발급');
   if (sql(`SELECT count(*) FROM "Enrollment" WHERE "userId"='${userId}' AND "offeringId"='${other}'`) !== '0') throw new Error('패스 구매만 했는데 참여가 생김');
   step(9, `패스 상품 화면 → 결제(next=pass) → 이용권만 발급 (${other})`);
+
+  // 10. 시험 연기 → 이용 기간 연장 표시 / 회차 취소 → 전액 환불 (관리자 화면)
+  const answers = [];
+  adm.removeAllListeners('dialog'); adm.on('dialog', (d) => d.accept(answers.shift()));
+  const newExam = sql(`SELECT to_char(("examDate" + interval '40 day') AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') FROM "ChallengeOffering" WHERE id='${other}'`);
+  await adm.goto(`${WEB}/admin/offerings`);
+  answers.push(newExam, '공단 시험 일정 변경');
+  await adm.getByRole('button', { name: `${other} 시험 연기` }).click();
+  await adm.getByText(new RegExp(`${other} 시험일 변경 · 이용권 1건 연장`)).waitFor();
+  await u.goto(`${WEB}/my/passes`);
+  await u.getByText('시험 연기 · 운영자가 이용 기간을 조정했어요').waitFor();
+  answers.push('시험 폐지');
+  await adm.getByRole('button', { name: `${other} 회차 취소·환불` }).click();
+  await adm.getByText(new RegExp(`${other} 취소 · 환불 1건`)).waitFor();
+  await u.reload();
+  await u.getByText('시험 취소 · 이용권 취소·전액 환불').waitFor();
+  if (sql(`SELECT status FROM "Order" WHERE "userId"='${userId}' AND "offeringId"='${other}'`) !== 'REFUNDED') throw new Error('회차 취소 후 환불 안 됨');
+  step(10, `관리자 시험 연기 → MY 이용권 '시험 연기' 표시 → 회차 취소·전액 환불 → '시험 취소' 표시`);
   console.log('PHASE5 FLOW PASSED');
 } catch (e) {
   console.error('PHASE5 FLOW FAILED:', e.message.split('\n')[0]); process.exitCode = 1;

@@ -463,6 +463,7 @@ model BoosterPass {
   user       User              @relation(fields: [userId], references: [id])
   offering   ChallengeOffering @relation(fields: [offeringId], references: [id])
   order      Order?            @relation(fields: [orderId], references: [id])
+  adjustments PassAdjustment[]
   enrollment Enrollment?
 
   @@index([userId, offeringId, status])
@@ -1317,4 +1318,21 @@ model MfaRecoveryCode {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// 이용권 기간 조정 이력 (append-only): 시험 연기로 연장(POSTPONE) · 회차 취소로 회수(CANCEL)
+model PassAdjustment {
+  id              String      @id @default(cuid())
+  passId          String
+  offeringId      String
+  kind            String // POSTPONE | CANCEL
+  beforeExpiresAt DateTime
+  afterExpiresAt  DateTime
+  reason          String
+  actorId         String
+  createdAt       DateTime    @default(now())
+  pass            BoosterPass @relation(fields: [passId], references: [id])
+
+  @@index([passId])
+  @@index([offeringId])
 }

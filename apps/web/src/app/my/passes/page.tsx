@@ -13,7 +13,7 @@ import { Button, ButtonLink, dotDate, Empty, PageHead, won } from '@/components/
 import { CertIcon } from '@/components/cert-art';
 import { BP_SRC, BpPill, passStatus } from '@/components/booster';
 
-interface Pass { id: string; certId: string; offeringId: string; orderId: string | null; source: string; status: string; startAt: string; expiresAt: string; revokedAt: string | null; createdAt: string; offering: { id: string; round: string; examDate: string; status: string; hidden: boolean; cert: { name: string; field: string } } }
+interface Pass { id: string; certId: string; offeringId: string; orderId: string | null; source: string; status: string; startAt: string; expiresAt: string; revokedAt: string | null; createdAt: string; offering: { id: string; round: string; examDate: string; status: string; hidden: boolean; cert: { name: string; field: string } }; adjustments?: { kind: string; afterExpiresAt: string; createdAt: string }[] }
 interface Order { orderNo: string; productName: string; offeringId: string; amount: number; method: string | null; status: string; approvedAt: string | null; refundedAmount: number; refundedAt: string | null; createdAt: string; pass: { id: string; status: string; expiresAt: string } | null }
 interface Enr { id: string; plan: string; effectivePlan: string; status: string; offering: { id: string } }
 
@@ -61,6 +61,8 @@ export default function MyPasses() {
                 <dl className="bp-dl">
                   <dt>이용 기간</dt><dd>{`${dotDate(p.startAt)} ~ ${dotDate(p.expiresAt)}`}</dd>
                   <dt>연결 시험</dt><dd>{`${o.round} · 시험일 ${dotDate(o.examDate)}`}</dd>
+                  {o.status === 'cancelled' ? <><dt>회차 상태</dt><dd className="bp-err-t">시험 취소 · 이용권 취소·전액 환불</dd></>
+                    : p.adjustments?.[0]?.kind === 'POSTPONE' && <><dt>회차 상태</dt><dd className="bp-warn-t">시험 연기 · 운영자가 이용 기간을 조정했어요</dd></>}
                   <dt>취득 경로</dt><dd>{BP_SRC[p.source] ?? p.source}</dd>
                   <dt>구매 · 환불</dt><dd>{y ? <>{`${won(y.amount)} · ${y.method ? METHOD[y.method] ?? y.method : '결제'} · `}<BpPill st={y.status} /></> : '결제 없음'}</dd>
                   <dt>챌린지 참여</dt><dd>{e ? (e.effectivePlan === 'PREMIUM' ? '플릿 부스터 패스로 참여 중' : '플릿런으로 참여 중') : '미참여'}</dd>

@@ -15,6 +15,7 @@ import { AuditService } from './audit.service';
 import { MfaService } from '../auth/mfa.service';
 import { OpenAlertService } from '../challenges/open-alert.service';
 import { ChallengesService } from '../challenges/challenges.service';
+import { OfferingScheduleService } from './offering-schedule.service';
 
 class UserQuery { @ApiPropertyOptional() @IsOptional() @IsString() q?: string; }
 class RoleDto { @ApiProperty({ enum: UserRole }) @IsEnum(UserRole) role: UserRole; }
@@ -42,6 +43,11 @@ class OfferingDto {
   @ApiPropertyOptional({ enum: ['open', 'upcoming', 'draft'] }) @IsOptional() @IsIn(['open', 'upcoming', 'draft']) status?: 'open' | 'upcoming' | 'draft';
   @ApiPropertyOptional({ description: '오픈 예정 회차의 모집 시작 시각 (status=upcoming 이면 필수)' }) @IsOptional() @IsDateString() opensAt?: string;
 }
+class RescheduleDto {
+  @ApiProperty() @IsDateString() examDate: string;
+  @ApiProperty() @IsString() @Length(2, 200) reason: string;
+}
+class CancelOfferingDto { @ApiProperty() @IsString() @Length(2, 200) reason: string; }
 class AdminOfferingQuery {
   @ApiPropertyOptional({ enum: ['open', 'upcoming', 'closed', 'draft', 'cancelled', 'hidden'] }) @IsOptional() @IsIn(['open', 'upcoming', 'closed', 'draft', 'cancelled', 'hidden']) tab?: string;
 }
@@ -65,7 +71,7 @@ function checkOpensAt(status: string, opensAt: Date | null, recruitEnd: Date) {
 @Roles('OPERATOR')
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService, private readonly openAlerts: OpenAlertService, private readonly challenges: ChallengesService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly points: PointsService, private readonly payments: PaymentsService, private readonly policy: PolicyService, private readonly mfa: MfaService, private readonly openAlerts: OpenAlertService, private readonly challenges: ChallengesService, private readonly schedule: OfferingScheduleService) {}
 
   @Get('stats')
   async stats() {
@@ -203,6 +209,9 @@ export class AdminController {
       const before = await tx.challengeOffering.findUnique({ where: { id } });
       if (!before) throw NotFound('챌린지');
       const opensAt = dto.opensAt !== undefined ? new Date(dto.opensAt) : before.opensAt;
+      if (dto.status === 'cancelled' && before.status !== 'cancelled' && (await tx.boosterPass.count({ where: { offeringId: id, status: 'ACTIVE' } }))) {
+        throw new AppError('USE_CANCEL_ACTION', '이용권 보유자가 있는 회차는 \'회차 취소·환불\'로 취소해주세요.');
+      }
       checkOpensAt(dto.status ?? before.status, opensAt, before.recruitEnd);
       const after = await tx.challengeOffering.update({ where: { id }, data: { ...dto, opensAt } });
       // 오픈 예정 → 모집 중 (관리자 수동 오픈) 이면 신청자에게 알림
@@ -210,6 +219,23 @@ export class AdminController {
       await this.audit.log(tx, { actorId: a.id, action: 'OFFERING_UPDATE', targetType: 'ChallengeOffering', targetId: id, before, after: { ...after, openAlertsNotified: notified }, ip: req.ip });
       return after;
     });
+  }
+
+  /** 시험 연기: 시험일 변경 + 유효 이용권 기간 연장 (줄이지는 않음) + 참여자 알림 */
+  @Roles('SUPER_ADMIN') @Post('offerings/:id/reschedule')
+  reschedule(@CurrentUser() a: AuthUser, @Param('id') id: string, @Body() dto: RescheduleDto, @Req() req: Request) {
+    return this.schedule.reschedule(a.id, id, new Date(dto.examDate), dto.reason, req.ip);
+  }
+
+  /** 회차 취소: 결제 이용권 전액 환불 + 관리자 지급 이용권 회수 + 알림 (실패분은 다시 실행하면 재시도) */
+  @Roles('SUPER_ADMIN') @Post('offerings/:id/cancel')
+  cancelOffering(@CurrentUser() a: AuthUser, @Param('id') id: string, @Body() dto: CancelOfferingDto, @Req() req: Request) {
+    return this.schedule.cancel(a.id, id, dto.reason, req.ip);
+  }
+
+  @Get('offerings/:id/adjustments')
+  adjustments(@Param('id') id: string) {
+    return this.prisma.passAdjustment.findMany({ where: { offeringId: id }, orderBy: { createdAt: 'desc' }, take: 200 });
   }
 
   @Get('audit-logs')
