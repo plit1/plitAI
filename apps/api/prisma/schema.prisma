@@ -707,10 +707,30 @@ model CommunityPost {
   author       User               @relation(fields: [authorId], references: [id])
   comments     CommunityComment[]
   likes        PostLike[]
+  attachments  PostAttachment[]
 
   @@index([status, isPublic, createdAt])
   @@index([roomId, createdAt])
   @@index([category, createdAt])
+}
+
+/// 게시글 첨부 (커뮤니티·스터디룸 자료). 먼저 올리고(postId 없음) 글 작성·수정 때 연결.
+/// 비공개 저장소에만 보관하고 서버를 통해서만 내려준다. 삭제는 deletedAt 표시 → 정리 배치가 파일·행 삭제.
+model PostAttachment {
+  id         String         @id @default(cuid())
+  uploaderId String
+  postId     String?
+  key        String         @unique
+  type       String // image/jpeg | image/png | application/pdf (파일 시그니처로 판별)
+  size       Int
+  name       String
+  createdAt  DateTime       @default(now())
+  deletedAt  DateTime?
+  post       CommunityPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([postId])
+  @@index([uploaderId, createdAt])
+  @@index([deletedAt])
 }
 
 model CommunityComment {

@@ -8,8 +8,9 @@ import { io, Socket } from 'socket.io-client';
 import { api, ApiError, currentToken, refresh, wsOrigin } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
+import { type Attachment, AttachBadge, AttachPicker, downloadAttachment, FileRow } from '@/components/attachments';
 import { ago, catTone, CatRadios, errText, type Msg as UiMsg, type PostItem, ReportModal, ROOM_CATS, XMsg } from '@/components/community';
-import { Button, ButtonLink, cx, Empty, PageHead, PlanTag, Tag } from '@/components/demo-ui';
+import { Button, ButtonLink, Chip, cx, Empty, PageHead, PlanTag, Tag } from '@/components/demo-ui';
 import { Spinner } from '@/components/ui';
 
 interface Msg { id: string; authorId: string; author: string; kind?: string; body: string; createdAt: string }
@@ -201,13 +202,14 @@ function Board({ id, summary, setSummary }: { id: string; summary: Summary; setS
   const posts = useApi<{ items: PostItem[] }>(`/study-rooms/${id}/posts`);
   const [writing, setWriting] = useState(false);
   const [f, setF] = useState({ category: '질문', title: '', body: '' }); const [ack, setAck] = useState(false);
+  const [files, setFiles] = useState<Attachment[]>([]); const [view, setView] = useState<'posts' | 'files'>('posts');
   const [r, setR] = useState<UiMsg>(null); const [busy, setBusy] = useState(false);
   const needAck = summary.autoShare && !summary.notice.acknowledged;
   const submit = async () => {
     setBusy(true); setR(null);
     try {
-      await api(`/study-rooms/${id}/posts`, { method: 'POST', json: { ...f, ack: ack || undefined } });
-      setF({ category: '질문', title: '', body: '' }); setWriting(false); posts.reload();
+      await api(`/study-rooms/${id}/posts`, { method: 'POST', json: { ...f, ack: ack || undefined, ...(files.length ? { attachmentIds: files.map((x) => x.id) } : {}) } });
+      setF({ category: '질문', title: '', body: '' }); setFiles([]); setWriting(false); posts.reload();
       if (ack) setSummary({ ...summary, notice: { ...summary.notice, acknowledged: true } });
     } catch (e) { setR({ ok: false, text: errText(e, '작성하지 못했어요.') }); } finally { setBusy(false); }
   };
@@ -223,12 +225,16 @@ function Board({ id, summary, setSummary }: { id: string; summary: Summary; setS
           <CatRadios name="sr-cat" cats={ROOM_CATS} value={f.category} onChange={(c) => setF((x) => ({ ...x, category: c }))} />
           <input aria-label="제목" value={f.title} maxLength={60} onChange={(e) => setF((x) => ({ ...x, title: e.target.value }))} placeholder="제목 (2~60자)" className="h-12 w-full rounded-xl border border-ink-line bg-paper px-3 text-[16px]" />
           <textarea aria-label="내용" value={f.body} rows={5} maxLength={2000} onChange={(e) => setF((x) => ({ ...x, body: e.target.value }))} placeholder="내용 (5자 이상)" className="w-full rounded-xl border border-ink-line bg-paper p-3 text-[16px]" />
+          <AttachPicker id="sr-attach" value={files} onChange={setFiles} />
           {needAck && <label className="flex items-start gap-2 rounded-xl bg-cobalt-tint p-3 text-sm text-cobalt"><input type="checkbox" className="mt-1" checked={ack} onChange={(e) => setAck(e.target.checked)} />{summary.notice.text}</label>}
           <XMsg r={r} />
           <Button size="lg" className="w-full" onClick={submit} disabled={busy || (needAck && !ack) || f.title.trim().length < 2 || f.body.trim().length < 5}>등록하기</Button>
         </div>
       )}
-      {posts.loading ? <Spinner /> : items.length === 0 ? <Empty title="아직 게시글이 없어요" desc="첫 글을 남겨보세요." /> : (
+      <div className="flex gap-2" role="group" aria-label="게시판 보기">
+        {([['posts', '전체 글'], ['files', '자료 모아보기']] as const).map(([k, l]) => <Chip key={k} active={view === k} onClick={() => setView(k)}>{l}</Chip>)}
+      </div>
+      {view === 'files' ? <RoomFiles id={id} /> : posts.loading ? <Spinner /> : items.length === 0 ? <Empty title="아직 게시글이 없어요" desc="첫 글을 남겨보세요." /> : (
         <ul className="space-y-3">
           {items.map((p) => (
             <li key={p.id} className="rounded-2xl bg-surface">
@@ -237,6 +243,7 @@ function Board({ id, summary, setSummary }: { id: string; summary: Summary; setS
                   <Tag tone={catTone(p.category)}>{p.category}</Tag>
                   {!p.isPublic && <Tag tone="gold">참여자 전용</Tag>}
                   <span className="font-semibold text-ink">{p.author}</span><span className="text-ink-mute">· {ago(p.createdAt)}</span>
+                  <AttachBadge count={p.attachmentCount} />
                 </div>
                 <h3 className="mt-2 font-bold">{p.title}</h3>
                 <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{p.body}</p>
@@ -247,6 +254,28 @@ function Board({ id, summary, setSummary }: { id: string; summary: Summary; setS
         </ul>
       )}
     </div>
+  );
+}
+
+type RoomFile = Attachment & { postId: string; postTitle: string; author: string; createdAt: string };
+/** 자료 모아보기: 이 방 글에 붙은 사진·PDF (참여자만, 서버에서 확인) */
+function RoomFiles({ id }: { id: string }) {
+  const list = useApi<RoomFile[]>(`/study-rooms/${id}/files`);
+  const [err, setErr] = useState<string | null>(null);
+  const download = async (a: Attachment) => { setErr(null); if (!(await downloadAttachment(a))) setErr('파일을 내려받지 못했어요.'); };
+  if (list.loading) return <Spinner />;
+  const rows = list.data ?? [];
+  if (!rows.length) return <Empty title="아직 올라온 자료가 없어요" desc="글쓰기에서 사진이나 PDF를 첨부하면 여기에 모여요." />;
+  return (
+    <ul className="space-y-2" data-testid="room-files">
+      {rows.map((a) => (
+        <li key={a.id} className="space-y-1">
+          <FileRow a={a} onDownload={download} meta={`${a.postTitle} · ${a.author} · ${ago(a.createdAt)}`} />
+          <Link href={`/community/${a.postId}`} className="xp-link ml-1 text-xs">글 보기</Link>
+        </li>
+      ))}
+      {err && <p className="rf-msg is-err" role="alert">{err}</p>}
+    </ul>
   );
 }
 

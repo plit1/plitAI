@@ -7,19 +7,20 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
+import { type Attachment, AttachmentList, AttachPicker } from '@/components/attachments';
 import { ago, errText, type Msg, PbOrigin, type PostItem, ReportModal, XMsg } from '@/components/community';
 import { Button, ButtonLink, Empty, PageHead, Tag } from '@/components/demo-ui';
 import { Spinner } from '@/components/ui';
 
 interface Comment { id: string; authorId: string; author: string; body: string; deleted: boolean; mine: boolean; createdAt: string }
-type Post = PostItem & { comments: Comment[] };
+type Post = PostItem & { comments: Comment[]; attachments: Attachment[] };
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>(); const router = useRouter(); const { me } = useAuth();
   const p = useApi<Post>(`/community/posts/${id}`);
   const rooms = useApi<{ offering: { id: string }; status: string }[]>(me ? '/me/enrollments' : null);
   const [c, setC] = useState(''); const [r, setR] = useState<Msg>(null); const [cr, setCr] = useState<Msg>(null);
-  const [ed, setEd] = useState<{ title: string; body: string } | null>(null);
+  const [ed, setEd] = useState<{ title: string; body: string; files: Attachment[] } | null>(null);
   const [rep, setRep] = useState<{ type: 'POST' | 'COMMENT'; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +37,7 @@ export default function PostPage() {
   };
   const save = async () => {
     if (!ed) return; setBusy(true);
-    try { await api(`/community/posts/${id}`, { method: 'PATCH', json: ed }); setEd(null); setR({ ok: true, text: '수정했어요' }); p.reload(); }
+    try { await api(`/community/posts/${id}`, { method: 'PATCH', json: { title: ed.title, body: ed.body, attachmentIds: ed.files.map((f) => f.id) } }); setEd(null); setR({ ok: true, text: '수정했어요' }); p.reload(); }
     catch (e) { setR({ ok: false, text: errText(e, '수정하지 못했어요.') }); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -67,6 +68,7 @@ export default function PostPage() {
           <div className="rf-mt12">
             <input className="rf-input" aria-label="제목" value={ed.title} maxLength={60} onChange={(e) => setEd((x) => x && { ...x, title: e.target.value })} />
             <textarea className="rf-input rf-mt8" aria-label="내용" rows={6} value={ed.body} maxLength={2000} onChange={(e) => setEd((x) => x && { ...x, body: e.target.value })} />
+            <div className="rf-mt8"><AttachPicker id="ed-attach" value={ed.files} onChange={(files) => setEd((x) => x && { ...x, files })} /></div>
             {d.origin === 'STUDY_ROOM' && <p className="rf-fine">수정 내용은 스터디룸 게시판과 커뮤니티에 동시에 반영돼요.</p>}
             <div className="rf-row rf-mt8">
               <Button size="sm" onClick={save} disabled={busy}>저장</Button>
@@ -78,6 +80,7 @@ export default function PostPage() {
             <h1 className="mt-3 text-2xl font-bold leading-snug">{d.title}</h1>
             <div className="mt-2 text-sm text-ink-mute">{d.author} · {ago(d.createdAt)}{d.editedAt ? ' · 수정됨' : ''} · 조회 {d.viewCount}</div>
             <p className="mt-5 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{d.body}</p>
+            <AttachmentList items={d.attachments ?? []} loggedIn={!!me} />
           </>
         )}
         <div className="rf-row rf-mt12">
@@ -85,7 +88,7 @@ export default function PostPage() {
             <Heart size={16} className={d.liked ? 'fill-risk text-risk' : ''} aria-hidden /> 좋아요 {d.likeCount}
           </button>
           {inRoom && <ButtonLink href={`/study-room/${d.roomId}`} size="sm" variant="outline">스터디룸에서 보기</ButtonLink>}
-          {d.mine && !ed && <Button size="sm" variant="ghost" onClick={() => setEd({ title: d.title, body: d.body })}>수정</Button>}
+          {d.mine && !ed && <Button size="sm" variant="ghost" onClick={() => setEd({ title: d.title, body: d.body, files: d.attachments ?? [] })}>수정</Button>}
           {d.mine && <Button size="sm" variant="ghost" onClick={remove}>삭제</Button>}
           {me && !d.mine && <Button size="sm" variant="ghost" onClick={() => setRep({ type: 'POST', id: d.id })}>신고</Button>}
           {me && !d.mine && <Button size="sm" variant="ghost" onClick={block}>작성자 차단</Button>}

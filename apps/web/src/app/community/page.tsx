@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/use-api';
+import { type Attachment, AttachPicker } from '@/components/attachments';
 import { ALL_CATS, CatRadios, COMMUNITY_CATS, errText, MyRoomsStrip, PostCard, type Msg, type PostItem, XMsg } from '@/components/community';
 import { Button, Chip, Empty, PageHead } from '@/components/demo-ui';
 import { Modal } from '@/components/modal';
@@ -25,14 +26,15 @@ export default function Community() {
 
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ category: '학습 기록', title: '', body: '', certId: '' });
+  const [files, setFiles] = useState<Attachment[]>([]);
   const [r, setR] = useState<Msg>(null); const [busy, setBusy] = useState(false);
 
   const write = () => { if (!me) { router.push('/login?next=/community'); return; } setR(null); setOpen(true); };
   const submit = async () => {
     setBusy(true); setR(null);
     try {
-      const res = await api<{ id: string }>('/community/posts', { method: 'POST', json: { category: f.category, title: f.title, body: f.body, ...(f.certId ? { certId: f.certId } : {}) } });
-      setOpen(false); setF({ category: '학습 기록', title: '', body: '', certId: '' }); router.push(`/community/${res.id}`);
+      const res = await api<{ id: string }>('/community/posts', { method: 'POST', json: { category: f.category, title: f.title, body: f.body, ...(f.certId ? { certId: f.certId } : {}), ...(files.length ? { attachmentIds: files.map((x) => x.id) } : {}) } });
+      setOpen(false); setF({ category: '학습 기록', title: '', body: '', certId: '' }); setFiles([]); router.push(`/community/${res.id}`);
     } catch (e) { setR({ ok: false, text: errText(e, '작성하지 못했어요.') }); } finally { setBusy(false); }
   };
   const like = async (p: PostItem) => {
@@ -89,6 +91,7 @@ export default function Community() {
             <label className="rf-label" htmlFor="cm-body">내용</label>
             <textarea id="cm-body" className="rf-input" rows={5} maxLength={2000} value={f.body} onChange={(e) => setF((x) => ({ ...x, body: e.target.value }))} placeholder="5자 이상 · 연락처·외부 링크는 올릴 수 없어요" />
           </div>
+          <AttachPicker id="cm-attach" value={files} onChange={setFiles} />
           <XMsg r={r} />
           <Button size="lg" className="w-full" onClick={submit} disabled={busy || f.title.trim().length < 2 || f.body.trim().length < 5}>등록하기</Button>
         </div>

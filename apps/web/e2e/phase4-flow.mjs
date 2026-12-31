@@ -10,6 +10,7 @@ const OUT = process.env.SHOTS || 'e2e/screenshots';
 const ROOM = 'industrial-safety-2027-1';
 mkdirSync(OUT, { recursive: true });
 const step = (n, m) => console.log(`✓ [${n}] ${m}`);
+const postUrlOf = (href) => new URL(href, WEB).toString();
 const stamp = Date.now();
 
 const browser = await chromium.launch();
@@ -120,6 +121,15 @@ try {
   await a.getByRole('radio', { name: '자료·팁' }).check({ force: true });
   await a.getByLabel('제목').fill(`인간공학 정리 노트 ${stamp % 1000}`);
   await a.getByLabel('내용').fill('근골격계 부담작업 11가지를 표로 정리했어요.');
+  // 첨부: 가짜 PNG(텍스트) 는 서버가 형식 거부, 진짜 PNG·PDF 는 올라감
+  const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const fileInput = a.locator('#sr-attach-file');
+  await fileInput.setInputFiles({ name: '가짜.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload=alert(1)>') });
+  await a.getByText('JPG, PNG, PDF 파일만 올릴 수 있어요').waitFor();
+  await fileInput.setInputFiles([{ name: '인간공학 표.png', mimeType: 'image/png', buffer: PNG1 }, { name: '부담작업 요약.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') }]);
+  await a.getByRole('list', { name: '첨부한 파일' }).getByText('부담작업 요약.pdf').waitFor();
+  await a.getByRole('list', { name: '첨부한 파일' }).getByText('인간공학 표.png').waitFor();
+  step('6-0', '첨부: 가짜 이미지(내용이 SVG) 서버 거부 → PNG·PDF 업로드 목록 표시');
   if (!(await a.getByRole('button', { name: '등록하기' }).isDisabled())) throw new Error('공개 고지 확인 전에 글쓰기가 가능함');
   await a.getByText('플릿 전체 커뮤니티에도 공개됩니다').click();
   await a.getByRole('button', { name: '등록하기' }).click();
@@ -127,6 +137,29 @@ try {
   await b.goto(`${WEB}/community`);
   await b.getByRole('link', { name: /인간공학 정리 노트/ }).getByText('스터디룸 작성').waitFor();
   step(6, '공개 고지 확인 후 스터디룸 글 → 전체 커뮤니티 노출(스터디룸 작성 표시)');
+  await b.getByRole('link', { name: /인간공학 정리 노트/ }).getByLabel('첨부 2개').waitFor();
+  await b.getByRole('link', { name: /인간공학 정리 노트/ }).click();
+  const img = b.getByRole('img', { name: '인간공학 표.png' });
+  await img.waitFor();
+  await b.waitForFunction(() => { const i = document.querySelector('img[alt="인간공학 표.png"]'); return i && i.complete && i.naturalWidth > 0; });
+  // 헤드리스 Chromium 은 blob 다운로드 이름을 항상 "download" 로 알려줘서, 링크에 넣은 이름을 기록해 확인
+  await b.evaluate(() => { const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__dlName = this.download; return orig.call(this); }; });
+  const dl = b.waitForEvent('download');
+  await b.getByRole('button', { name: /부담작업 요약\.pdf/ }).click();
+  const pdfPath = await (await dl).path();
+  if (!(await import('fs')).readFileSync(pdfPath).toString('latin1').startsWith('%PDF-')) throw new Error('내려받은 파일이 PDF 가 아님');
+  if ((await b.evaluate(() => window.__dlName)) !== '부담작업 요약.pdf') throw new Error('PDF 저장 이름이 다름');
+  await b.goto(`${WEB}/study-room/${ROOM}`);
+  await b.getByRole('tab', { name: '게시판' }).click();
+  await b.getByRole('button', { name: '자료 모아보기' }).click();
+  await b.getByTestId('room-files').getByText('부담작업 요약.pdf').waitFor();
+  await b.getByTestId('room-files').getByText('인간공학 표.png').waitFor();
+  const anon = await newPage();
+  await anon.goto(postUrlOf(await b.getByTestId('room-files').getByRole('link', { name: '글 보기' }).first().getAttribute('href')));
+  await anon.getByText(/첨부 2개 — 로그인하면 볼 수 있어요/).waitFor();
+  if (await anon.getByRole('img', { name: '인간공학 표.png' }).count()) throw new Error('비로그인에게 첨부 사진이 보임');
+  await b.goto(`${WEB}/community`);
+  step('6-1', '첨부 표시: 목록 클립 2 · 상세 사진 미리보기(인증 fetch) · PDF 한글 이름 내려받기 · 스터디룸 자료 모아보기 · 비로그인은 안내만');
 
   // 7. 커뮤니티: B 좋아요·댓글, A 가 B 댓글 신고 → 관리자 숨김
   await b.getByRole('link', { name: /인간공학 정리 노트/ }).click();

@@ -7,6 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { RfPill } from './booster';
 import { Button, cx, Tag, type TagTone } from './demo-ui';
+import { AttachBadge } from './attachments';
 import { Modal } from './modal';
 
 export const COMMUNITY_CATS = ['질문', '응원', '학습 기록', '합격 후기'];
@@ -18,6 +19,7 @@ export interface PostItem {
   id: string; category: string; title: string; body: string; author: string; authorId: string; mine: boolean; liked: boolean;
   certId: string | null; certName: string | null; origin: 'COMMUNITY' | 'STUDY_ROOM'; roomId: string | null; roundLabel: string | null; isPublic: boolean;
   likeCount: number; commentCount: number; viewCount: number; editedAt: string | null; createdAt: string;
+  attachmentCount?: number; hasImage?: boolean;
 }
 
 /** 데모 vf — 방금 / n분 전 / n시간 전 / n일 전 */
@@ -48,6 +50,7 @@ export function PostCard({ p, onLike }: { p: PostItem; onLike?: (p: PostItem) =>
           <Tag tone={catTone(p.category)}>{p.category}</Tag>
           <PbOrigin p={p} />
           <span className="text-ink-mute">· {p.author} · {ago(p.createdAt)}{p.editedAt ? ' · 수정됨' : ''}</span>
+          <AttachBadge count={p.attachmentCount} />
         </div>
         <h2 className="mt-2 font-bold">{p.title}</h2>
         <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{p.body}</p>

@@ -4,6 +4,7 @@ import { AppError, Forbidden, NotFound } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { checkText } from '../../common/text-filter';
 import { kstDate } from '../../common/time';
+import { AttachmentsService } from './attachments.service';
 import { ModerationService } from './moderation.service';
 
 export const CATEGORIES = ['질문', '응원', '학습 기록', '합격 후기', '자료·팁', '스터디 모집'] as const;
@@ -19,7 +20,7 @@ const postSelect = { id: true, category: true, title: true, body: true, certId: 
 
 @Injectable()
 export class CommunityService {
-  constructor(private readonly prisma: PrismaService, private readonly moderation: ModerationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly moderation: ModerationService, private readonly attachments: AttachmentsService) {}
 
   /** 제목·본문 길이 + 공통 텍스트 필터 */
   validatePost(title: string, body: string) {
@@ -65,8 +66,8 @@ export class CommunityService {
     });
     const page = rows.slice(0, POST_RULES.pageSize);
     const likes = viewerId ? new Set((await this.prisma.postLike.findMany({ where: { userId: viewerId, postId: { in: page.map((p) => p.id) } } })).map((l) => l.postId)) : new Set<string>();
-    const [names, rounds] = await Promise.all([this.certNames(page.map((p) => p.certId)), this.roundNames(page.map((p) => p.roomId))]);
-    return { items: page.map((p) => ({ ...this.shape(p, names, viewerId, likes.has(p.id), rounds), body: p.body.slice(0, 140) })), nextCursor: rows.length > POST_RULES.pageSize ? page[page.length - 1].id : null };
+    const [names, rounds, files] = await Promise.all([this.certNames(page.map((p) => p.certId)), this.roundNames(page.map((p) => p.roomId)), this.attachments.forPosts(page.map((p) => p.id))]);
+    return { items: page.map((p) => ({ ...this.shape(p, names, viewerId, likes.has(p.id), rounds), body: p.body.slice(0, 140), attachmentCount: files.get(p.id)?.length ?? 0, hasImage: !!files.get(p.id)?.some((f) => f.isImage) })), nextCursor: rows.length > POST_RULES.pageSize ? page[page.length - 1].id : null };
   }
 
   /** 상세: 회원은 1인 1일 1회 조회수 반영. 비공개(스터디룸 전용) 글은 참여자만 */
@@ -81,10 +82,11 @@ export class CommunityService {
     const hidden = await this.moderation.hiddenFor(viewerId);
     const comments = await this.prisma.communityComment.findMany({ where: { postId: id, status: { not: 'HIDDEN' } }, orderBy: { createdAt: 'asc' }, include: { author: { select: { nickname: true } } } });
     const liked = viewerId ? !!(await this.prisma.postLike.findUnique({ where: { postId_userId: { postId: id, userId: viewerId } } })) : false;
-    const [names, rounds] = await Promise.all([this.certNames([p.certId]), this.roundNames([p.roomId])]);
+    const [names, rounds, files] = await Promise.all([this.certNames([p.certId]), this.roundNames([p.roomId]), this.attachments.forPosts([id])]);
     const { status: _s, ...post } = p;
     return {
       ...this.shape(post, names, viewerId, liked, rounds),
+      attachments: files.get(id) ?? [],
       comments: comments.filter((c) => !hidden.targetIds.has(c.id) && !hidden.authorIds.has(c.authorId)).map((c) => ({
         id: c.id, authorId: c.authorId, author: c.status === 'DELETED' ? '' : c.author.nickname, body: c.status === 'DELETED' ? '' : c.body,
         deleted: c.status === 'DELETED', mine: c.authorId === viewerId, createdAt: c.createdAt,
@@ -92,27 +94,34 @@ export class CommunityService {
     };
   }
 
-  async create(authorId: string, dto: { category: string; title: string; body: string; certId?: string }, room?: { roomId: string; certId: string; isPublic: boolean }) {
+  async create(authorId: string, dto: { category: string; title: string; body: string; certId?: string; attachmentIds?: string[] }, room?: { roomId: string; certId: string; isPublic: boolean }) {
     if (!(CATEGORIES as readonly string[]).includes(dto.category)) throw new AppError('INVALID_CATEGORY', `카테고리는 ${CATEGORIES.join(', ')} 중 하나예요.`);
     const v = this.validatePost(dto.title, dto.body);
     const certId = room?.certId ?? dto.certId ?? null;
     if (certId && !room && !(await this.prisma.certification.findUnique({ where: { id: certId } }))) throw NotFound('자격증');
     const since = new Date(Date.now() - 60_000);
     if ((await this.prisma.communityPost.count({ where: { authorId, createdAt: { gte: since } } })) >= 3) throw new AppError('POST_RATE', '잠시 후 다시 작성해주세요. (1분에 3개)', HttpStatus.TOO_MANY_REQUESTS);
-    const p = await this.prisma.communityPost.create({
-      data: { authorId, category: dto.category, ...v, certId, origin: room ? 'STUDY_ROOM' : 'COMMUNITY', roomId: room?.roomId ?? null, isPublic: room ? room.isPublic : true },
+    const p = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.communityPost.create({
+        data: { authorId, category: dto.category, ...v, certId, origin: room ? 'STUDY_ROOM' : 'COMMUNITY', roomId: room?.roomId ?? null, isPublic: room ? room.isPublic : true },
+      });
+      await this.attachments.attach(tx, authorId, row.id, dto.attachmentIds);
+      return row;
     });
     return { id: p.id, isPublic: p.isPublic, origin: p.origin };
   }
 
   /** 내 글 수정: 제목·본문·유형만. 같은 길이·텍스트 규칙 */
-  async update(userId: string, id: string, dto: { category?: string; title: string; body: string }) {
+  async update(userId: string, id: string, dto: { category?: string; title: string; body: string; attachmentIds?: string[] }) {
     const p = await this.prisma.communityPost.findUnique({ where: { id } });
     if (!p || p.status !== 'VISIBLE') throw NotFound('게시글');
     if (p.authorId !== userId) throw Forbidden('NOT_OWNER', '내가 쓴 글만 수정할 수 있어요.');
     if (dto.category && !(CATEGORIES as readonly string[]).includes(dto.category)) throw new AppError('INVALID_CATEGORY', `카테고리는 ${CATEGORIES.join(', ')} 중 하나예요.`);
     const v = this.validatePost(dto.title, dto.body);
-    await this.prisma.communityPost.update({ where: { id }, data: { ...v, ...(dto.category ? { category: dto.category } : {}), editedAt: new Date() } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.communityPost.update({ where: { id }, data: { ...v, ...(dto.category ? { category: dto.category } : {}), editedAt: new Date() } });
+      await this.attachments.attach(tx, userId, id, dto.attachmentIds);
+    });
     return { id };
   }
 
@@ -120,7 +129,10 @@ export class CommunityService {
     const p = await this.prisma.communityPost.findUnique({ where: { id } });
     if (!p || p.status === 'DELETED') throw NotFound('게시글');
     if (p.authorId !== userId) throw Forbidden('NOT_OWNER', '내가 쓴 글만 삭제할 수 있어요.');
-    await this.prisma.communityPost.update({ where: { id }, data: { status: 'DELETED' } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.communityPost.update({ where: { id }, data: { status: 'DELETED' } });
+      await this.attachments.removeForPost(tx, id);
+    });
   }
 
   async comment(authorId: string, postId: string, raw: string, canSeeRoom?: (roomId: string) => Promise<boolean>) {

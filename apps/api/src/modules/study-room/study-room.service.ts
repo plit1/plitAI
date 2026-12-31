@@ -3,6 +3,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { AppError, Forbidden, NotFound } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../admin/audit.service';
+import { AttachmentsService } from '../community/attachments.service';
 import { CommunityService, ROOM_POST_NOTICE } from '../community/community.service';
 import { ModerationService } from '../community/moderation.service';
 import { ChatGuard } from './chat-guard';
@@ -26,7 +27,7 @@ export class StudyRoomService implements OnModuleInit, OnModuleDestroy {
   /** 게이트웨이가 등록: 서버에서 생긴 메시지를 방에 방송 */
   broadcaster?: (roomId: string, event: string, payload: unknown) => void;
 
-  constructor(private readonly prisma: PrismaService, private readonly community: CommunityService, private readonly moderation: ModerationService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly community: CommunityService, private readonly attachments: AttachmentsService, private readonly moderation: ModerationService, private readonly audit: AuditService) {}
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test') return;
@@ -133,7 +134,7 @@ export class StudyRoomService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** 스터디룸 게시글: 자동 공개가 켜져 있으면 전체 커뮤니티에도 노출 → 공개 고지 확인 필요 (데모 pb 규칙) */
-  async createPost(userId: string, role: UserRole, roomId: string, dto: { category: string; title: string; body: string; ack?: boolean }) {
+  async createPost(userId: string, role: UserRole, roomId: string, dto: { category: string; title: string; body: string; ack?: boolean; attachmentIds?: string[] }) {
     const r = await this.access(userId, role, roomId);
     this.writable(r);
     if (r.room.autoShare) {
@@ -141,7 +142,14 @@ export class StudyRoomService implements OnModuleInit, OnModuleDestroy {
       if (!acked && !dto.ack) throw new AppError('NOTICE_REQUIRED', '전체 커뮤니티 공개 안내를 확인해 주세요.', HttpStatus.PRECONDITION_REQUIRED, ROOM_POST_NOTICE);
       if (!acked) await this.prisma.noticeAck.create({ data: { userId, version: ROOM_POST_NOTICE.version } });
     }
-    return this.community.create(userId, dto, { roomId, certId: r.offering.certId, isPublic: r.room.autoShare });
+    const { ack: _ack, ...post } = dto;
+    return this.community.create(userId, post, { roomId, certId: r.offering.certId, isPublic: r.room.autoShare });
+  }
+
+  /** 자료 모아보기 (참여자·운영자) */
+  async files(userId: string, role: UserRole, roomId: string) {
+    await this.access(userId, role, roomId);
+    return this.attachments.roomFiles(roomId);
   }
 
   async posts(userId: string, role: UserRole, roomId: string, cursor?: string) {
