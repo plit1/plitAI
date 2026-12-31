@@ -82,6 +82,9 @@
 | GET | /community/posts?category&q&certId&sort&cursor · /community/posts/:id | 공개 | 신고·차단 대상 제외, 조회수 1인 1일 1회 |
 | POST/DELETE | /community/posts(/:id) · /community/posts/:id/comments · /community/comments/:id | 회원 | 텍스트 필터, 1분 3개 |
 | PUT/DELETE | /community/posts/:id/like | 회원 | |
+| POST · DELETE | /uploads/post-attachment(/:id) | 회원 | 첨부 업로드(JPG·PNG·PDF 5MB, 하루 30개, 위치정보 제거) · 미연결 업로드 취소. 글 작성·수정·스터디룸 글에 `attachmentIds` 로 연결(최대 4) |
+| GET | /community/attachments/:id | 회원 | 글을 볼 수 있는 회원만 (스터디룸 전용 글은 참여자, 숨김 글은 운영자). 사진 inline · PDF attachment, nosniff·sandbox |
+| GET | /study-rooms/:id/files | 참여자·운영자 | 자료 모아보기 (방 글의 첨부) |
 | POST | /reports `{targetType: POST|COMMENT|CHAT, targetId, reason}` | 회원 | 409 ALREADY_REPORTED |
 | GET/PUT/DELETE | /me/blocks(/:userId) | 회원 | |
 | GET | /admin/reports?status · POST /admin/reports/:id/moderate `{action: hide|restore|dismiss}` | OPERATOR | 감사 로그 |
