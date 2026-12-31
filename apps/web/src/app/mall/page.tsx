@@ -12,7 +12,7 @@ import { ErrorBox, Spinner } from '@/components/ui';
 
 interface Product { id: string; category: string; brand: string; name: string; price: number; soldOut: boolean; isDemo: boolean; testCoupon: boolean }
 interface Order { id: string; status: string; couponCode?: string; isTestCoupon: boolean }
-const TILE: Record<string, string> = { cvs: 'bg-cobalt-tint text-cobalt', cafe: 'bg-gold-tint text-gold', life: 'bg-risk-tint text-risk', book: 'bg-clear-tint text-clear-deep' };
+const TILE: Record<string, string> = { cvs: 'bg-cobalt-tint text-cobalt', cafe: 'bg-gold-tint text-gold', life: 'bg-plit-blue-100 text-plit-blue-800', book: 'bg-clear-tint text-clear-deep' };
 
 export default function Mall() {
   const { me, reload: reloadMe, whenReady } = useAuth(); const router = useRouter();
@@ -89,7 +89,7 @@ export default function Mall() {
             <div className="font-semibold">{pick.p.brand} · {pick.p.name}</div>
             <dl className="mt-4 space-y-2 rounded-2xl bg-paper p-4 text-sm">
               <div className="flex justify-between"><dt className="text-ink-soft">현재 잔액</dt><dd className="num font-bold">{P(balance)}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-soft">필요 포인트</dt><dd className="num font-bold text-risk">−{P(pick.p.price)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink-soft">필요 포인트</dt><dd className="num font-bold">−{P(pick.p.price)}</dd></div>
               <div className="flex justify-between border-t border-ink-line pt-2"><dt className="font-semibold">교환 후 잔액</dt><dd className={cx('num text-lg font-extrabold', !enough && 'text-risk')}>{enough ? P(balance - pick.p.price) : '부족'}</dd></div>
             </dl>
             {!enough && <p className="mt-3 text-sm font-semibold text-risk">{(pick.p.price - balance).toLocaleString('ko-KR')}P가 부족해요. 챌린지 합격 승인 시 포인트가 지급돼요.</p>}

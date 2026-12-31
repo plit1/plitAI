@@ -92,7 +92,7 @@ export default function StrategyPage() {
             <li key={m.id} className="flex min-h-[48px] items-center gap-3 rounded-xl bg-paper px-4 text-sm">
               <CheckCircle2 size={18} className={m.priority ? 'text-risk' : 'text-ink-mute'} aria-hidden />
               <span className={cx('flex-1', m.done && 'text-ink-mute line-through')}>{m.title}</span>
-              {m.priority && <span className="text-xs font-semibold text-risk">우선 배정</span>}
+              {m.priority && <span className="text-xs font-semibold text-cobalt">우선 배정</span>}
             </li>
           ))}
         </ul>

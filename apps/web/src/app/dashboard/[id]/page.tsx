@@ -92,7 +92,7 @@ export default function Dashboard() {
               <li key={m.id} className={cx('flex min-h-[52px] items-center gap-3 rounded-xl px-4', m.done ? 'bg-clear-tint' : 'bg-paper')}>
                 {m.done ? <CheckCircle2 size={20} className="shrink-0 text-clear-deep" aria-hidden /> : <Circle size={20} className="shrink-0 text-ink-mute" aria-hidden />}
                 <span className={cx('flex-1 text-sm', m.done && 'text-ink-soft line-through')}>{m.title}</span>
-                {m.done ? <span className="num text-xs font-bold text-clear-deep">CLEAR</span> : m.priority && <span className="text-xs font-semibold text-risk">우선</span>}
+                {m.done ? <span className="num text-xs font-bold text-clear-deep">CLEAR</span> : m.priority && <span className="text-xs font-semibold text-cobalt">우선</span>}
               </li>
             ))}
           </ul>
@@ -102,7 +102,7 @@ export default function Dashboard() {
           </div>
         </Card>
         <div className="grid grid-cols-2 gap-4 self-start">
-          <Card><div className="flex items-center gap-1 text-xs text-ink-mute"><Flame size={14} className="text-risk" aria-hidden /> Streak</div><Num value={r.streak} unit="일" className="mt-2 block text-3xl" /></Card>
+          <Card><div className="flex items-center gap-1 text-xs text-ink-mute"><Flame size={14} className="text-cobalt" aria-hidden /> Streak</div><Num value={r.streak} unit="일" className="mt-2 block text-3xl" /></Card>
           <Card><div className="text-xs text-ink-mute">누적 공부</div><Num value={Math.floor(r.totalMin / 60)} unit="시간" className="mt-2 block text-3xl" /></Card>
           <Card><div className="text-xs text-ink-mute">정답률</div><Num value={r.accuracy ?? '–'} unit={r.accuracy === null ? undefined : '%'} className="mt-2 block text-3xl" /></Card>
           <Card><div className="text-xs text-ink-mute">예상점수</div><Num value={r.expectedScore ?? '–'} unit={r.expectedScore === null ? undefined : '점'} className="mt-2 block text-3xl" /></Card>
